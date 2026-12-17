@@ -198,47 +198,22 @@
 
   .items { display: flex; flex-direction: column; gap: 10px; }
   .item {
-    display: grid; grid-template-columns: 92px 1fr; gap: 6px 14px; align-items: start;
-    background: var(--card); border-radius: 26px; padding: 18px; text-align: left; width: 100%;
+    display: block;
+    background: var(--card); border-radius: 22px; padding: 16px 18px; text-align: left; width: 100%;
     transition: transform .12s;
   }
   .item:active { transform: scale(.985); }
-  /* cover sits before the text */
-  .item .cover { order: -1; width: 92px; height: 92px; }
-  .item .cover .tile { left: 18px; top: 18px; }
-  .item .cover::before { left: 24px; top: 16px; }
   .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
   .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .badge.reading { color: #2D7CF6; } .badge.done { color: #3FB950; } .badge.want { color: #A78BFA; } .badge.dropped { color: #E5484D; }
   .badge em { font-style: normal; color: var(--muted); }
-  .item-title { font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 8px;
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .item-title { font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 6px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .item-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
   .item-meta + .item-meta { margin-top: 1px; }
-  .item-foot { grid-column: 1 / -1; margin-top: 8px; }
+  .item-foot { margin-top: 10px; }
   .item-stars { color: var(--star); font-size: 15px; letter-spacing: 2px; }
   .item-tags { font-size: 13.5px; color: var(--muted); }
-
-  /* 3D-ish cover tile */
-  .cover {
-    width: 104px; height: 104px; border-radius: 20px; position: relative; overflow: hidden;
-    background: linear-gradient(140deg, var(--g1), var(--g2));
-  }
-  .cover::before { /* back plate for depth */
-    content: ""; position: absolute; width: 54px; height: 54px; left: 30px; top: 22px; border-radius: 15px;
-    background: rgba(0,0,0,.12); transform: rotate(-8deg) translate(6px, 6px); filter: blur(1px);
-  }
-  .cover .tile {
-    position: absolute; width: 56px; height: 56px; left: 24px; top: 24px; border-radius: 16px;
-    display: grid; place-items: center; transform: rotate(-8deg);
-    background: linear-gradient(150deg, rgba(255,255,255,.75), rgba(255,255,255,.28));
-    border: 1px solid rgba(255,255,255,.8);
-    box-shadow: 0 10px 18px -8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.9);
-    color: var(--g3);
-  }
-  .cover .letter {
-    position: absolute; right: 9px; bottom: 6px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.9);
-  }
 
   /* segmented progress */
   .prog { display: flex; align-items: center; gap: 12px; background: var(--tray); border-radius: 16px; padding: 6px 14px 6px 6px; }
@@ -838,15 +813,6 @@
     ['#FFE58A', '#B8F0A6', '#7A6400'], ['#FFC2E6', '#B8D8FF', '#8A3FA0'],
   ];
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
-  const ICON_BOOK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13M12 7c-1.5-1.2-4-2-8-2v13c4 0 6.5.8 8 2 1.5-1.2 4-2 8-2V5c-4 0-6.5.8-8 2Z"/></svg>';
-  const ICON_FIC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 4.5-12.5 11L6 20m2-5c4 0 7.5-2 9-5h-4c2-1 3.5-3 4-6"/></svg>';
-  function coverHTML(i) {
-    const [g1, g2, g3] = COVERS[hash(String(i.id || i.title || 'x')) % COVERS.length];
-    const letter = (i.title || '').trim().charAt(0).toUpperCase();
-    return `<div class="cover" style="--g1:${g1};--g2:${g2};--g3:${g3}" aria-hidden="true">
-      <div class="tile">${i.type === 'fic' ? ICON_FIC : ICON_BOOK}</div>
-      ${letter ? `<span class="letter">${esc(letter)}</span>` : ''}</div>`;
-  }
   function progHTML(i) {
     const { cur, tot } = progOf(i);
     if (!tot) return '';
@@ -934,7 +900,6 @@
         ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
         ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
       </div>
-      ${coverHTML(i)}
       ${foot ? `<div class="item-foot">${foot}</div>` : ''}
     </button>`;
   }
