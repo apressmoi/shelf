@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>My Shelf</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    --bg: #F2F2F5;
+    --tray: #FFFFFF;
+    --card: #F5F5F7;
+    --ink: #121214;
+    --muted: #8A8A93;
+    --line: rgba(18,18,20,.07);
+    --pill: #151517;
+    --on-pill: #FFFFFF;
+    --chip: #FFFFFF;
+    --chip-shadow: 0 2px 10px rgba(18,18,20,.06);
+
+    --lime-a: #E6FCB8; --lime-b: #C6F28A; --lime-ink: #2E6A00; --lime-soft: rgba(46,106,0,.55);
+    --pink-a: #FCE1F2; --pink-b: #FDF2FB;
+    --blue-a: #A9CBFF; --blue-b: #DCEAFF; --blue-ink: #0D3E95; --blue-soft: rgba(13,62,149,.55);
+    --seg: #2D7CF6;
+    --mini: rgba(255,255,255,.92);
+    --star: #F5A524;
+    --danger: #E5484D;
+
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 15px/1.4 var(--font);
+    min-height: 100vh;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before { /* soft pastel glow, like the backdrop in the reference */
+    content: ""; position: fixed; inset: 0 0 auto 0; height: 320px; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60% 80% at 10% 0%, rgba(255,182,220,.35), transparent 70%),
+      radial-gradient(50% 70% at 95% 10%, rgba(255,230,160,.30), transparent 70%);
+  }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+  input, textarea { font: inherit; color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--seg); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: .8; }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px 12px 0; }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 2px 4px 14px; }
+  .avatar {
+    width: 46px; height: 46px; border-radius: 50%; flex: none; overflow: hidden;
+    display: grid; place-items: center; font-weight: 600; font-size: 19px; color: #fff;
+    background: linear-gradient(135deg, #FF8AC8, #FFB36B);
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .hello { flex: 1; min-width: 0; }
+  .hello small { display: block; color: var(--muted); font-size: 13px; }
+  .hello b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .round {
+    width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--chip); box-shadow: var(--chip-shadow);
+  }
+  .round.on { background: var(--pill); color: var(--on-pill); }
+
+  .searchbar {
+    display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; margin: 0 0 12px;
+    background: var(--tray); border-radius: 24px; box-shadow: var(--chip-shadow);
+  }
+  .searchbar input { flex: 1; border: 0; outline: 0; background: none; font-size: 16px; height: 100%; }
+  .searchbar svg { color: var(--muted); flex: none; }
+
+  /* ---------- tray + bento ---------- */
+  .tray { background: var(--tray); border-radius: 32px; padding: 10px; }
+  .tray + .tray { margin-top: 12px; }
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .w { border-radius: 24px; padding: 18px; position: relative; overflow: hidden; text-align: left; }
+
+  .w-today {
+    grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.55fr; gap: 10px; min-height: 196px;
+    background: linear-gradient(160deg, var(--lime-a), var(--lime-b)); color: var(--lime-ink);
+  }
+  .w-today .date { font-size: 38px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+  .w-today .weekday { font-size: 15px; color: var(--lime-soft); }
+  .w-today .left { display: flex; flex-direction: column; justify-content: space-between; }
+  .w-today .left .label { font-size: 13px; color: var(--lime-soft); margin-top: 8px; }
+  .minis { display: flex; flex-direction: column; gap: 8px; margin: -6px -6px -6px 0;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .mini {
+    display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px; text-align: left;
+    color: var(--ink); width: 100%;
+  }
+  .mini::before { content: ""; width: 2.5px; border-radius: 2px; background: #3FB950; flex: none; }
+  .mini.fic::before { background: #E879C9; }
+  .mini b { display: block; font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini span { display: block; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini > div { min-width: 0; }
+
+  .w-next {
+    min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center;
+    background: linear-gradient(180deg, var(--pink-a), var(--pink-b)); gap: 12px;
+  }
+  .w-next p { margin: 0; font-weight: 500; font-size: 15.5px; line-height: 1.25; }
+  .pill-btn {
+    height: 42px; padding: 0 22px; border-radius: 21px; background: var(--pill); color: var(--on-pill);
+    font-weight: 500; font-size: 15px; white-space: nowrap;
+  }
+
+  /* glass "books" illustration */
+  .glass { position: relative; width: 112px; height: 92px; margin-bottom: auto; margin-top: 2px; }
+  .glass i { position: absolute; border-radius: 14px; display: block; }
+  .glass .b1 {
+    width: 62px; height: 78px; left: 10px; top: 10px; transform: rotate(-14deg);
+    background: linear-gradient(140deg, #FF6FB8, #FF9E7A 70%, #FFC37A);
+    box-shadow: 0 14px 24px -10px rgba(255,90,160,.6), inset 0 2px 0 rgba(255,255,255,.5);
+  }
+  .glass .b2 {
+    width: 62px; height: 78px; left: 44px; top: 4px; transform: rotate(9deg);
+    background:
+      repeating-linear-gradient(180deg, transparent 0 14px, rgba(255,255,255,.45) 14px 16px) 14px 22px / 30px 40px no-repeat,
+      linear-gradient(150deg, rgba(150,210,255,.92), rgba(120,140,255,.85));
+    border: 1px solid rgba(255,255,255,.7);
+    box-shadow: 0 14px 28px -10px rgba(70,110,255,.55), inset 0 2px 0 rgba(255,255,255,.6);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .glass .mark {
+    width: 10px; height: 22px; left: 88px; top: -2px; border-radius: 2px; transform: rotate(9deg);
+    background: #fff; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+
+  .w-goal {
+    min-height: 220px; background: linear-gradient(200deg, var(--blue-a), var(--blue-b)); color: var(--blue-ink);
+    display: flex; flex-direction: column;
+  }
+  .w-goal .big { font-size: 40px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+  .w-goal .big small { font-size: 22px; color: var(--blue-soft); font-weight: 500; letter-spacing: -.01em; }
+  .w-goal .label { font-size: 15px; color: var(--blue-soft); margin-top: 6px; }
+  .ring { position: absolute; right: 10px; bottom: 10px; width: 104px; height: 104px; }
+  .ring .track { stroke: rgba(255,255,255,.6); }
+  .ring > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .face {
+    position: absolute; inset: 22px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #6FA8FF, #1E63E9); color: #fff;
+    box-shadow: 0 0 0 7px rgba(255,255,255,.75), 0 10px 20px -6px rgba(30,99,233,.6);
+  }
+
+  /* ---------- shelf section ---------- */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 4px; }
+  .sec-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .seg {
+    display: flex; background: var(--card); border-radius: 20px; padding: 3px; gap: 2px;
+  }
+  .seg button { height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .seg button.on { background: var(--tray); color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+
+  .strip {
+    display: flex; gap: 2px; overflow-x: auto; margin: 12px 0 14px; padding: 4px;
+    background: var(--card); border-radius: 18px; scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip button {
+    flex: 1 0 auto; height: 40px; padding: 0 12px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 14.5px; font-weight: 500; color: var(--muted); white-space: nowrap; transition: background .15s, color .15s;
+  }
+  .strip button b {
+    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 12.5px; font-weight: 600; background: rgba(18,18,20,.07); color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .strip button.on { background: var(--tray); color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+  .strip button.on b { background: var(--pill); color: var(--on-pill); }
+
+  .items { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    display: grid; grid-template-columns: 1fr 104px; gap: 6px 14px; align-items: start;
+    background: var(--card); border-radius: 26px; padding: 18px; text-align: left; width: 100%;
+    transition: transform .12s;
+  }
+  .item:active { transform: scale(.985); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .badge.reading { color: #2D7CF6; } .badge.done { color: #3FB950; } .badge.want { color: #A78BFA; } .badge.dropped { color: #E5484D; }
+  .badge em { font-style: normal; color: var(--muted); }
+  .item-title { font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 8px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .item-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+  .item-meta + .item-meta { margin-top: 1px; }
+  .item-foot { grid-column: 1 / -1; margin-top: 8px; }
+  .item-stars { color: var(--star); font-size: 15px; letter-spacing: 2px; }
+  .item-tags { font-size: 13.5px; color: var(--muted); }
+
+  /* 3D-ish cover tile */
+  .cover {
+    width: 104px; height: 104px; border-radius: 20px; position: relative; overflow: hidden;
+    background: linear-gradient(140deg, var(--g1), var(--g2));
+  }
+  .cover::before { /* back plate for depth */
+    content: ""; position: absolute; width: 54px; height: 54px; left: 30px; top: 22px; border-radius: 15px;
+    background: rgba(0,0,0,.12); transform: rotate(-8deg) translate(6px, 6px); filter: blur(1px);
+  }
+  .cover .tile {
+    position: absolute; width: 56px; height: 56px; left: 24px; top: 24px; border-radius: 16px;
+    display: grid; place-items: center; transform: rotate(-8deg);
+    background: linear-gradient(150deg, rgba(255,255,255,.75), rgba(255,255,255,.28));
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 10px 18px -8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.9);
+    color: var(--g3);
+  }
+  .cover .letter {
+    position: absolute; right: 9px; bottom: 6px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.9);
+  }
+
+  /* segmented progress */
+  .prog { display: flex; align-items: center; gap: 12px; background: var(--tray); border-radius: 16px; padding: 6px 14px 6px 6px; }
+  .bars { flex: 1; display: flex; gap: 3px; background: var(--tray); padding: 5px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .bars i { flex: 1; height: 24px; border-radius: 5px; background: var(--line); }
+  .bars i.f { background: var(--seg); }
+  .prog span { font-size: 14px; font-weight: 500; white-space: nowrap; }
+
+  .empty { text-align: center; padding: 30px 16px 26px; color: var(--muted); }
+  .empty b { display: block; color: var(--ink); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .empty .pill-btn { margin-top: 16px; }
+
+  /* ---------- floating tab bar ---------- */
+  .dock {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
+    display: flex; gap: 4px; padding: 6px; border-radius: 34px; z-index: 5;
+    background: rgba(235,235,240,.78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: 0 10px 30px -10px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+  .dock button { width: 64px; height: 52px; border-radius: 26px; display: grid; place-items: center; color: var(--muted); }
+  .dock button.on { background: var(--tray); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .dock .add { background: var(--pill); color: var(--on-pill); }
+
+  /* ---------- form ---------- */
+  .form-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 14px; }
+  .form-hero { padding: 12px 10px 8px; }
+  .title-input {
+    width: 100%; border: 0; outline: 0; background: none; resize: none; overflow: hidden;
+    font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; padding: 0;
+  }
+  .type-seg { flex: 1; height: 46px; padding: 3px; border-radius: 23px; background: var(--tray); box-shadow: var(--chip-shadow); }
+  .type-seg button { flex: 1; height: 40px; border-radius: 20px; font-size: 15.5px; }
+  .type-seg button.on { background: var(--pill); color: var(--on-pill); box-shadow: none; }
+
+  .fields { background: var(--card); border-radius: 24px; padding: 4px 16px; }
+  .fields + .fields { margin-top: 10px; }
+  .field { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .field:last-child { border-bottom: 0; }
+  .field label, .field .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field textarea { width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; font-size: 16px; }
+  .field textarea { resize: none; min-height: 84px; line-height: 1.5; }
+  .field input[type="date"] { min-height: 26px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .pills button { height: 36px; padding: 0 15px; border-radius: 18px; background: var(--tray); font-size: 14.5px; font-weight: 500; }
+  .pills button.on { background: var(--pill); color: var(--on-pill); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .num { background: var(--tray); border-radius: 14px; padding: 8px 12px; }
+  .num small { display: block; font-size: 12px; color: var(--muted); }
+  .num input { font-size: 20px; font-weight: 600; }
+  .field .prog { margin-top: 10px; background: var(--tray); }
+  .stars { display: flex; gap: 6px; }
+  .stars button { font-size: 32px; line-height: 1; color: var(--line); transition: transform .12s; }
+  .stars button.on { color: var(--star); }
+  .stars button:active { transform: scale(1.25); }
+  .link-btn { margin-top: 8px; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--pill); color: var(--on-pill); font-size: 14px; font-weight: 500; }
+  .count { float: right; font-size: 12px; color: var(--muted); }
+  .danger-btn { width: 100%; height: 50px; margin-top: 12px; border-radius: 25px; background: var(--tray); color: var(--danger); font-weight: 500; }
+
+  .fallback-main {
+    position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom));
+    max-width: 488px; margin: 0 auto; height: 54px; border-radius: 27px; z-index: 5;
+    background: var(--pill); color: var(--on-pill); font-weight: 600; font-size: 16px;
+    box-shadow: 0 12px 28px -12px rgba(0,0,0,.5);
+  }
+
+  /* ---------- goal sheet ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet {
+    width: 100%; max-width: 520px; background: var(--tray); border-radius: 32px 32px 0 0;
+    padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); text-align: center;
+  }
+  .sheet h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  .sheet p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 26px; margin: 22px 0; }
+  .stepper .round { background: var(--card); box-shadow: none; font-size: 24px; width: 54px; height: 54px; }
+  .stepper b { font-size: 56px; font-weight: 600; letter-spacing: -.03em; min-width: 100px; font-variant-numeric: tabular-nums; }
+  .sheet .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .scrim:not([hidden]) .sheet { animation: up .28s cubic-bezier(.2,.9,.3,1); }
+    @keyframes up { from { transform: translateY(100%); } }
+    .bento.enter .w { animation: pop .45s cubic-bezier(.2,.9,.3,1.1) both; }
+    .bento.enter .w:nth-child(2) { animation-delay: .06s; } .bento.enter .w:nth-child(3) { animation-delay: .12s; }
+    @keyframes pop { from { transform: scale(.94); opacity: 0; } }
+  }
+
+  .loading { text-align: center; color: var(--muted); padding: 90px 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--pill); color: var(--on-pill); padding: 11px 18px; border-radius: 22px; font-size: 14.5px; font-weight: 500;
+    opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">Opening your shelf…</div>
+
+<!-- ============ HOME ============ -->
+<section id="listView" class="wrap" hidden>
+  <div class="topbar">
+    <div class="avatar" id="avatar"></div>
+    <div class="hello"><small id="hello">Hi there!</small><b>My Shelf</b></div>
+    <button class="round" id="searchBtn" aria-label="Search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+  </div>
+
+  <label class="searchbar" id="searchBar" hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Title, author, fandom, tag" autocomplete="off">
+  </label>
+
+  <div class="tray">
+    <div class="bento" id="bento">
+      <div class="w w-today">
+        <div class="left">
+          <div>
+            <div class="date" id="todayDate"></div>
+            <div class="label">reading now</div>
+          </div>
+          <div class="weekday" id="todayWeekday"></div>
+        </div>
+        <div class="minis" id="minis"></div>
+      </div>
+
+      <div class="w w-next">
+        <div class="glass"><i class="b1"></i><i class="b2"></i><i class="mark"></i></div>
+        <p id="nextText">What to read next?</p>
+        <button class="pill-btn" id="nextBtn">Pick one</button>
+      </div>
+
+      <button class="w w-goal" id="goalBtn" aria-label="Yearly goal">
+        <div class="big" id="goalBig">0</div>
+        <div class="label" id="goalLabel">yearly goal</div>
+        <div class="ring">
+          <svg viewBox="0 0 104 104"><circle class="track" cx="52" cy="52" r="47" fill="none" stroke-width="6"/>
+            <circle id="goalArc" cx="52" cy="52" r="47" fill="none" stroke="#1E63E9" stroke-width="6" stroke-linecap="round" stroke-dasharray="295.3" stroke-dashoffset="295.3" style="transition: stroke-dashoffset .8s cubic-bezier(.2,.9,.3,1)"/></svg>
+          <div class="face"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v12M12 7c-1.5-1.2-4-2-8-2v12c4 0 6.5.8 8 2 1.5-1.2 4-2 8-2V5c-4 0-6.5.8-8 2Z"/></svg></div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div class="tray">
+    <div class="sec-head">
+      <h2 id="shelfTitle">Shelf</h2>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="items" id="list"></div>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+</section>
+
+<!-- ============ FORM ============ -->
+<section id="formView" class="wrap" hidden>
+  <div class="form-top">
+    <button class="round" id="fbBack" aria-label="Back" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="seg type-seg" id="fType">
+      <button data-v="book">Book</button>
+      <button data-v="fic">Fanfic</button>
+    </div>
+  </div>
+
+  <div class="tray">
+    <div class="form-hero">
+      <textarea id="fTitle" class="title-input" rows="1" maxlength="200" placeholder="Title"></textarea>
+    </div>
+
+    <div class="fields" style="margin-top:8px">
+      <div class="field">
+        <label for="fAuthor">Author</label>
+        <input id="fAuthor" maxlength="120" placeholder="Name or pen name">
+      </div>
+      <div class="field fic-only">
+        <label for="fFandom">Fandom</label>
+        <input id="fFandom" maxlength="120" placeholder="e.g. Harry Potter">
+      </div>
+      <div class="field fic-only">
+        <label for="fPairing">Pairing or characters</label>
+        <input id="fPairing" maxlength="150" placeholder="e.g. Draco/Hermione">
+      </div>
+      <div class="field fic-only">
+        <span class="lbl">Length</span>
+        <div class="pills" id="fSize">
+          <button data-v="drabble">Drabble</button><button data-v="oneshot">One-shot</button><button data-v="midi">Mid-length</button><button data-v="long">Longfic</button>
+        </div>
+      </div>
+      <div class="field fic-only">
+        <label for="fLink">Link</label>
+        <input id="fLink" type="url" maxlength="400" placeholder="archiveofourown.org or fanfiction.net" inputmode="url">
+        <button class="link-btn" id="openLink" hidden>Open fic</button>
+      </div>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <span class="lbl">Status</span>
+        <div class="pills" id="fStatus">
+          <button data-v="reading">Reading</button><button data-v="want">Want to read</button><button data-v="done">Finished</button><button data-v="dropped">Dropped</button>
+        </div>
+      </div>
+      <div class="field" id="progField">
+        <span class="lbl" id="progLabel">Progress</span>
+        <div class="two">
+          <label class="num"><small id="progCurLbl">Chapters read</small><input id="fCur" type="number" inputmode="numeric" min="0" max="99999" placeholder="0"></label>
+          <label class="num"><small id="progTotLbl">Total chapters</small><input id="fTot" type="number" inputmode="numeric" min="0" max="99999" placeholder="—"></label>
+        </div>
+        <div id="progPreview"></div>
+      </div>
+      <div class="field" id="ratingField">
+        <span class="lbl">Rating</span>
+        <div class="stars" id="fRating">
+          <button data-v="1" aria-label="1 star">★</button><button data-v="2" aria-label="2 stars">★</button><button data-v="3" aria-label="3 stars">★</button><button data-v="4" aria-label="4 stars">★</button><button data-v="5" aria-label="5 stars">★</button>
+        </div>
+      </div>
+      <div class="field" id="dateField">
+        <label for="fDate">Date finished</label>
+        <input id="fDate" type="date">
+      </div>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <label for="fTags">Tags, separated by commas</label>
+        <input id="fTags" maxlength="200" placeholder="angst, reread, happy ending">
+      </div>
+      <div class="field">
+        <label for="fNotes">Notes <span class="count" id="notesCount"></span></label>
+        <textarea id="fNotes" maxlength="1500" placeholder="Thoughts, favourite quotes"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="danger-btn" id="deleteBtn" hidden>Remove from shelf</button>
+</section>
+
+<!-- floating tab bar -->
+<nav class="dock" id="dock" hidden>
+  <button data-v="all" class="on" aria-label="All">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+  </button>
+  <button data-v="book" aria-label="Books">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13M12 7c-1.5-1.2-4-2-8-2v13c4 0 6.5.8 8 2 1.5-1.2 4-2 8-2V5c-4 0-6.5.8-8 2Z"/></svg>
+  </button>
+  <button class="add" id="addBtn" aria-label="Add">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button data-v="fic" aria-label="Fanfics">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 4.5-12.5 11L6 20m2-5c4 0 7.5-2 9-5h-4c2-1 3.5-3 4-6"/></svg>
+  </button>
+  <button id="dockSearch" aria-label="Search">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  </button>
+</nav>
+
+<!-- goal sheet -->
+<div class="scrim" id="goalSheet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="goalTitle">
+    <h3 id="goalTitle">Yearly goal</h3>
+    <p>How many stories do you want to read?</p>
+    <div class="stepper">
+      <button class="round" id="goalMinus" aria-label="Fewer">−</button>
+      <b id="goalVal">20</b>
+      <button class="round" id="goalPlus" aria-label="More">+</button>
+    </div>
+    <button class="pill-btn" id="goalSave">Save goal</button>
+  </div>
+</div>
+
+<button class="fallback-main" id="fbMain" hidden></button>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------------- Telegram ----------------
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTG = !!(tg && tg.initData);
+  const ver = v => inTG && tg.isVersionAtLeast(v);
+  const root = document.documentElement;
+  const $ = s => document.querySelector(s);
+  const css = name => getComputedStyle(root).getPropertyValue(name).trim();
+
+  // Always light, like the reference design
+  function applyScheme() {
+    root.dataset.scheme = 'light';
+    if (!inTG) return;
+    const bg = css('--bg');
+    if (ver('6.1')) tg.setBackgroundColor(bg);
+    if (ver('6.9')) tg.setHeaderColor(bg);
+    if (ver('7.10')) tg.setBottomBarColor(bg);
+    tg.MainButton.setParams({ color: css('--pill'), text_color: css('--on-pill') });
+  }
+  applyScheme();
+  if (inTG) {
+    tg.ready();
+    tg.expand();
+    tg.onEvent('themeChanged', applyScheme);
+  }
+
+  const haptic = {
+    tap()   { if (ver('6.1')) tg.HapticFeedback.selectionChanged(); },
+    ok()    { if (ver('6.1')) tg.HapticFeedback.notificationOccurred('success'); },
+    error() { if (ver('6.1')) tg.HapticFeedback.notificationOccurred('error'); },
+  };
+
+  const fbMain = $('#fbMain'), fbBack = $('#fbBack');
+  let mainHandler = null, backHandler = null;
+  function setMain(text, handler) {
+    if (inTG) {
+      if (mainHandler) tg.MainButton.offClick(mainHandler);
+      mainHandler = handler;
+      if (!handler) { tg.MainButton.hide(); return; }
+      tg.MainButton.setText(text);
+      tg.MainButton.onClick(handler);
+      tg.MainButton.show();
+    } else {
+      fbMain.hidden = !handler;
+      fbMain.textContent = text || '';
+      fbMain.onclick = handler;
+    }
+  }
+  function setBack(handler) {
+    if (inTG && ver('6.1')) {
+      if (backHandler) tg.BackButton.offClick(backHandler);
+      backHandler = handler;
+      if (handler) { tg.BackButton.onClick(handler); tg.BackButton.show(); }
+      else tg.BackButton.hide();
+    } else {
+      fbBack.hidden = !handler;
+      fbBack.onclick = handler;
+    }
+  }
+  function confirmBox(text) {
+    if (ver('6.2')) return new Promise(r => tg.showConfirm(text, r));
+    return Promise.resolve(window.confirm(text));
+  }
+  function alertBox(text) {
+    if (ver('6.2')) tg.showAlert(text); else window.alert(text);
+  }
+  function openLink(url) {
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (inTG) tg.openLink(url); else window.open(url, '_blank', 'noopener');
+  }
+  let toastTimer;
+  function toast(text) {
+    const t = $('#toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+  }
+
+  // ---------------- Storage ----------------
+  // In Telegram: CloudStorage (syncs across the user's devices, up to 1024 keys, 4096 chars per value).
+  // One key per entry: "it_<id>", plus "goal". Outside Telegram: localStorage, for testing.
+  const cloud = ver('6.9') ? tg.CloudStorage : null;
+  const PREFIX = 'it_';
+  const call = (fn, ...args) => new Promise((res, rej) =>
+    fn.call(cloud, ...args, (err, val) => err ? rej(err) : res(val)));
+
+  const store = {
+    async all() {
+      if (cloud) {
+        const keys = (await call(cloud.getKeys)).filter(k => k.startsWith(PREFIX));
+        const out = [];
+        for (let i = 0; i < keys.length; i += 50) {
+          const vals = await call(cloud.getItems, keys.slice(i, i + 50));
+          for (const k in vals) { try { if (vals[k]) out.push(JSON.parse(vals[k])); } catch (e) {} }
+        }
+        return out;
+      }
+      try { return JSON.parse(localStorage.getItem('shelf') || '[]'); } catch (e) { return []; }
+    },
+    async put(item, all) {
+      if (cloud) return call(cloud.setItem, PREFIX + item.id, JSON.stringify(item));
+      localStorage.setItem('shelf', JSON.stringify(all));
+    },
+    async remove(id, all) {
+      if (cloud) return call(cloud.removeItem, PREFIX + id);
+      localStorage.setItem('shelf', JSON.stringify(all));
+    },
+    async getGoal() {
+      const v = cloud ? await call(cloud.getItem, 'goal') : localStorage.getItem('shelf_goal');
+      return +v || 20;
+    },
+    async setGoal(n) {
+      if (cloud) return call(cloud.setItem, 'goal', String(n));
+      localStorage.setItem('shelf_goal', String(n));
+    },
+  };
+
+  // ---------------- Helpers ----------------
+  let items = [];
+  let goal = 20;
+  const filter = { type: 'all', status: 'all', q: '' };
+  let editing = null;
+
+  const STATUS = { reading: 'Reading', want: 'Want to read', done: 'Finished', dropped: 'Dropped' };
+  const SIZE = { drabble: 'drabble', oneshot: 'one-shot', midi: 'mid-length', long: 'longfic' };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date().toISOString().slice(0, 10);
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const plural = (n, one, many) => n === 1 ? one : many;
+  const unitWords = i => i.type === 'fic' ? ['chapter', 'chapters'] : ['page', 'pages'];
+
+  // Pastel cover gradients: [from, to, icon colour]
+  const COVERS = [
+    ['#FFB3D9', '#FFD6A5', '#C2306F'], ['#A8D4FF', '#C9B8FF', '#3A4FC7'], ['#C9F5A0', '#8FE3CF', '#2A7A3A'],
+    ['#FFD59A', '#FF9FA0', '#B3471F'], ['#B9C7FF', '#F0B8FF', '#6A3FC0'], ['#9FE6F5', '#A9B9FF', '#1F6390'],
+    ['#FFE58A', '#B8F0A6', '#7A6400'], ['#FFC2E6', '#B8D8FF', '#8A3FA0'],
+  ];
+  const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+  const ICON_BOOK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13M12 7c-1.5-1.2-4-2-8-2v13c4 0 6.5.8 8 2 1.5-1.2 4-2 8-2V5c-4 0-6.5.8-8 2Z"/></svg>';
+  const ICON_FIC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 4.5-12.5 11L6 20m2-5c4 0 7.5-2 9-5h-4c2-1 3.5-3 4-6"/></svg>';
+  function coverHTML(i) {
+    const [g1, g2, g3] = COVERS[hash(String(i.id || i.title || 'x')) % COVERS.length];
+    const letter = (i.title || '').trim().charAt(0).toUpperCase();
+    return `<div class="cover" style="--g1:${g1};--g2:${g2};--g3:${g3}" aria-hidden="true">
+      <div class="tile">${i.type === 'fic' ? ICON_FIC : ICON_BOOK}</div>
+      ${letter ? `<span class="letter">${esc(letter)}</span>` : ''}</div>`;
+  }
+  function progHTML(i) {
+    const tot = +i.ptotal || 0, cur = Math.min(+i.pcur || 0, tot);
+    if (!tot) return '';
+    const N = 22, filled = Math.round(cur / tot * N);
+    const left = tot - cur;
+    const [one, many] = unitWords(i);
+    const text = left <= 0 ? 'all done' : `${left} ${plural(left, one, many)} left`;
+    return `<div class="prog"><div class="bars">${Array.from({ length: N }, (_, k) =>
+      `<i class="${k < filled ? 'f' : ''}" style="${k < filled ? `opacity:${(.35 + .65 * (k + 1) / Math.max(filled, 1)).toFixed(2)}` : ''}"></i>`).join('')}</div><span>${text}</span></div>`;
+  }
+
+  // ---------------- Home ----------------
+  function renderTop() {
+    const u = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    const name = u ? u.first_name : '';
+    $('#hello').textContent = name ? `Hi, ${name}` : 'Hi there!';
+    $('#avatar').innerHTML = u && u.photo_url
+      ? `<img src="${esc(u.photo_url)}" alt="">`
+      : esc((name || 'R').charAt(0).toUpperCase());
+  }
+
+  function renderBento() {
+    const d = new Date();
+    $('#todayDate').textContent = `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
+    $('#todayWeekday').textContent = d.toLocaleString('en-US', { weekday: 'long' });
+
+    const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
+    $('#minis').innerHTML = reading.length
+      ? reading.slice(0, 3).map(i => {
+          const tot = +i.ptotal || 0;
+          const sub = tot ? `${Math.min(+i.pcur || 0, tot)} of ${tot} ${unitWords(i)[1]}` : (i.type === 'fic' ? (i.fandom || i.author || 'fanfic') : (i.author || 'book'));
+          return `<button class="mini ${i.type}" data-id="${esc(i.id)}"><div><b>${esc(i.title)}</b><span>${esc(sub)}</span></div></button>`;
+        }).join('')
+      : `<button class="mini" id="miniAdd"><div><b>Nothing yet</b><span>Tap to add one</span></div></button>`;
+
+    const want = items.filter(i => i.status === 'want');
+    $('#nextText').textContent = want.length ? 'What to read next?' : 'Your want-to-read list is empty';
+    $('#nextBtn').textContent = want.length ? 'Pick one' : 'Add one';
+
+    const year = String(d.getFullYear());
+    const doneYear = items.filter(i => i.status === 'done' && (i.finished || '').startsWith(year)).length;
+    $('#goalBig').innerHTML = `${doneYear}<small> / ${goal}</small>`;
+    $('#goalLabel').textContent = `${year} goal`;
+    const C = 2 * Math.PI * 47;
+    requestAnimationFrame(() => { $('#goalArc').style.strokeDashoffset = (C * (1 - Math.min(doneYear / goal, 1))).toFixed(1); });
+  }
+
+  function renderStrip() {
+    const pool = items.filter(i => filter.type === 'all' || i.type === filter.type);
+    const n = s => s === 'all' ? pool.length : pool.filter(i => i.status === s).length;
+    const defs = [['all', 'All'], ['reading', 'Reading'], ['want', 'Want'], ['done', 'Finished'], ['dropped', 'Dropped']];
+    $('#strip').innerHTML = defs.map(([v, label]) =>
+      `<button data-v="${v}" class="${filter.status === v ? 'on' : ''}">${label}<b>${n(v)}</b></button>`).join('');
+  }
+
+  function matches(i) {
+    if (filter.type !== 'all' && i.type !== filter.type) return false;
+    if (filter.status !== 'all' && i.status !== filter.status) return false;
+    if (filter.q) {
+      const hay = [i.title, i.author, i.fandom, i.pairing, (i.tags || []).join(' '), i.notes].join(' ').toLowerCase();
+      if (!hay.includes(filter.q)) return false;
+    }
+    return true;
+  }
+
+  const ORDER = { reading: 0, want: 1, done: 2, dropped: 3 };
+  function itemHTML(i) {
+    const sub = [];
+    if (i.type === 'fic' && i.size) sub.push(SIZE[i.size] || i.size);
+    const metaA = i.author || '';
+    const metaB = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') : '';
+    let foot = '';
+    if (i.status === 'reading') foot = progHTML(i);
+    else if (i.rating) foot = `<span class="item-stars">${'★'.repeat(i.rating)}</span>`;
+    if (!foot && (i.tags || []).length) foot = `<span class="item-tags">${i.tags.slice(0, 4).map(t => '#' + esc(t)).join(' ')}</span>`;
+    return `<button class="item" data-id="${esc(i.id)}">
+      <div>
+        <span class="badge ${i.status}">${STATUS[i.status]}${sub.length ? ` <em>• ${esc(sub.join(' • '))}</em>` : ''}</span>
+        <div class="item-title">${esc(i.title)}</div>
+        ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
+        ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
+      </div>
+      ${coverHTML(i)}
+      ${foot ? `<div class="item-foot">${foot}</div>` : ''}
+    </button>`;
+  }
+
+  function renderList() {
+    renderBento();
+    renderStrip();
+    const shown = items.filter(matches).sort((a, b) =>
+      (filter.status === 'all' ? ORDER[a.status] - ORDER[b.status] : 0) || (b.updated - a.updated));
+    $('#list').innerHTML = shown.map(itemHTML).join('');
+    const empty = $('#empty');
+    empty.hidden = !!shown.length;
+    empty.innerHTML = items.length
+      ? `<b>Nothing found</b>Try another word or filter`
+      : `<b>Your shelf is empty</b>Add a book or fic you're reading<br><button class="pill-btn" id="emptyAdd">Add your first</button>`;
+  }
+
+  let firstShow = true;
+  function showList() {
+    editing = null;
+    $('#formView').hidden = true;
+    $('#listView').hidden = false;
+    $('#dock').hidden = false;
+    setBack(null);
+    setMain(null, null);
+    renderList();
+    if (firstShow) { $('#bento').classList.add('enter'); firstShow = false; } else $('#bento').classList.remove('enter');
+    window.scrollTo(0, 0);
+  }
+
+  function setType(v) {
+    filter.type = v;
+    document.querySelectorAll('#dock button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    $('#shelfTitle').textContent = { all: 'Shelf', book: 'Books', fic: 'Fanfics' }[v];
+    renderList();
+  }
+  $('#dock').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    haptic.tap();
+    if (b.id === 'addBtn') return showForm(null);
+    if (b.id === 'dockSearch') {
+      if ($('#searchBar').hidden) $('#searchBtn').click(); else $('#q').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setType(b.dataset.v);
+    $('.sec-head').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#strip').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    haptic.tap(); filter.status = b.dataset.v; renderList();
+  });
+  $('#searchBtn').addEventListener('click', () => {
+    const bar = $('#searchBar'), open = bar.hidden;
+    bar.hidden = !open; $('#searchBtn').classList.toggle('on', open);
+    if (open) $('#q').focus();
+    else { $('#q').value = ''; filter.q = ''; renderList(); }
+  });
+  $('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); renderList(); });
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
+    const el = e.target.closest('#listView [data-id]');
+    if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
+  });
+
+  $('#nextBtn').addEventListener('click', () => {
+    const want = items.filter(i => i.status === 'want');
+    if (!want.length) return showForm(null, { status: 'want' });
+    const pickOne = want[Math.floor(Math.random() * want.length)];
+    haptic.ok();
+    toast('How about this one?');
+    showForm(pickOne);
+  });
+
+  // goal sheet
+  let draftGoal = 20;
+  const sheet = $('#goalSheet');
+  $('#goalBtn').addEventListener('click', () => { draftGoal = goal; $('#goalVal').textContent = draftGoal; sheet.hidden = false; haptic.tap(); });
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
+  const step = d => { draftGoal = Math.max(1, Math.min(999, draftGoal + d)); $('#goalVal').textContent = draftGoal; haptic.tap(); };
+  $('#goalMinus').addEventListener('click', () => step(-1));
+  $('#goalPlus').addEventListener('click', () => step(1));
+  $('#goalSave').addEventListener('click', async () => {
+    try { await store.setGoal(draftGoal); goal = draftGoal; haptic.ok(); toast('Goal saved'); }
+    catch (err) { alertBox('Couldn\'t save the goal: ' + err); }
+    sheet.hidden = true; renderBento();
+  });
+
+  // ---------------- Form ----------------
+  const F = {
+    title: $('#fTitle'), author: $('#fAuthor'), fandom: $('#fFandom'), pairing: $('#fPairing'),
+    link: $('#fLink'), date: $('#fDate'), tags: $('#fTags'), notes: $('#fNotes'), cur: $('#fCur'), tot: $('#fTot'),
+  };
+
+  function pick(container, value) {
+    container.querySelectorAll('button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === value));
+  }
+  function growTitle() { F.title.style.height = 'auto'; F.title.style.height = F.title.scrollHeight + 'px'; }
+
+  function syncForm() {
+    const isFic = editing.type === 'fic';
+    document.querySelectorAll('.fic-only').forEach(el => el.hidden = !isFic);
+    F.title.placeholder = isFic ? 'Fic title' : 'Book title';
+    pick($('#fType'), editing.type);
+    pick($('#fStatus'), editing.status);
+    pick($('#fSize'), editing.size || '');
+    $('#fRating').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v <= (editing.rating || 0)));
+    $('#ratingField').hidden = editing.status === 'want';
+    $('#dateField').hidden = editing.status !== 'done';
+    $('#progField').hidden = editing.status !== 'reading';
+    const w = unitWords(editing)[1];
+    $('#progCurLbl').textContent = `${w.charAt(0).toUpperCase() + w.slice(1)} read`;
+    $('#progTotLbl').textContent = `Total ${w}`;
+    $('#progPreview').innerHTML = progHTML({ ...editing, pcur: F.cur.value, ptotal: F.tot.value });
+    $('#openLink').hidden = !F.link.value.trim();
+    $('#notesCount').textContent = F.notes.value.length > 1200 ? `${F.notes.value.length} / 1500` : '';
+  }
+
+  function showForm(item, preset = {}) {
+    editing = item
+      ? { ...item, tags: [...(item.tags || [])] }
+      : { id: null, type: filter.type === 'fic' ? 'fic' : 'book', status: filter.status !== 'all' ? filter.status : 'reading', rating: 0, size: '', ...preset };
+
+    F.title.value = editing.title || '';
+    F.author.value = editing.author || '';
+    F.fandom.value = editing.fandom || '';
+    F.pairing.value = editing.pairing || '';
+    F.link.value = editing.link || '';
+    F.date.value = editing.finished || '';
+    F.tags.value = (editing.tags || []).join(', ');
+    F.notes.value = editing.notes || '';
+    F.cur.value = editing.pcur || '';
+    F.tot.value = editing.ptotal || '';
+    $('#deleteBtn').hidden = !item;
+
+    $('#listView').hidden = true;
+    $('#dock').hidden = true;
+    $('#formView').hidden = false;
+    syncForm();
+    growTitle();
+    setBack(showList);
+    setMain(item ? 'Save' : 'Add to shelf', save);
+    window.scrollTo(0, 0);
+    if (!item) setTimeout(() => F.title.focus(), 60);
+  }
+
+  function bindPick(el, onPick) {
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button[data-v]');
+      if (!b) return;
+      haptic.tap();
+      onPick(b.dataset.v);
+    });
+  }
+  bindPick($('#fType'), v => { editing.type = v; syncForm(); });
+  bindPick($('#fStatus'), v => {
+    editing.status = v;
+    if (v === 'done' && !F.date.value) F.date.value = today();
+    syncForm();
+  });
+  bindPick($('#fSize'), v => { editing.size = editing.size === v ? '' : v; syncForm(); });
+  bindPick($('#fRating'), v => { editing.rating = editing.rating === +v ? 0 : +v; syncForm(); });
+  F.title.addEventListener('input', () => { growTitle(); syncForm(); });
+  F.title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); F.author.focus(); } });
+  [F.link, F.notes, F.cur, F.tot].forEach(el => el.addEventListener('input', syncForm));
+  $('#openLink').addEventListener('click', () => openLink(F.link.value.trim()));
+
+  let saving = false;
+  async function save() {
+    if (saving) return;
+    const title = F.title.value.trim().replace(/\s+/g, ' ');
+    if (!title) { haptic.error(); F.title.focus(); toast('Add a title first'); return; }
+
+    const now = Date.now();
+    const num = el => Math.max(0, Math.min(99999, parseInt(el.value, 10) || 0));
+    const item = {
+      id: editing.id || newId(),
+      type: editing.type,
+      title,
+      author: F.author.value.trim(),
+      status: editing.status,
+      rating: editing.status === 'want' ? 0 : (editing.rating || 0),
+      finished: editing.status === 'done' ? F.date.value : '',
+      pcur: num(F.cur),
+      ptotal: num(F.tot),
+      tags: F.tags.value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 15),
+      notes: F.notes.value.trim(),
+      created: editing.created || now,
+      updated: now,
+    };
+    if (editing.type === 'fic') {
+      item.fandom = F.fandom.value.trim();
+      item.pairing = F.pairing.value.trim();
+      item.size = editing.size || '';
+      item.link = F.link.value.trim();
+    }
+    if (JSON.stringify(item).length > 4000) { alertBox('This entry is too long. Shorten the notes and try again.'); return; }
+
+    const isNew = !editing.id;
+    const next = items.filter(i => i.id !== item.id).concat(item);
+    saving = true;
+    if (inTG) tg.MainButton.showProgress();
+    try {
+      await store.put(item, next);
+      items = next;
+      haptic.ok();
+      toast(isNew ? 'Added to shelf' : 'Saved');
+      showList();
+    } catch (err) {
+      haptic.error();
+      alertBox('Couldn\'t save: ' + err);
+    } finally {
+      saving = false;
+      if (inTG) tg.MainButton.hideProgress();
+    }
+  }
+
+  $('#deleteBtn').addEventListener('click', async () => {
+    if (!editing || !editing.id) return;
+    if (!(await confirmBox(`Remove “${editing.title}” from your shelf? This can't be undone.`))) return;
+    const next = items.filter(i => i.id !== editing.id);
+    try {
+      await store.remove(editing.id, next);
+      items = next;
+      haptic.ok();
+      toast('Removed from shelf');
+      showList();
+    } catch (err) {
+      alertBox('Couldn\'t remove: ' + err);
+    }
+  });
+
+  // ---------------- Start ----------------
+  renderTop();
+  Promise.all([store.all(), store.getGoal()])
+    .then(([list, g]) => { items = list; goal = g; })
+    .catch(err => alertBox('Couldn\'t load your shelf: ' + err))
+    .finally(() => { $('#loading').hidden = true; showList(); });
+})();
+</script>
+</body>
+</html>
