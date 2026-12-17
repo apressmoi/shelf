@@ -79,6 +79,21 @@
   .searchbar input { flex: 1; border: 0; outline: 0; background: none; font-size: 16px; height: 100%; }
   .searchbar svg { color: var(--muted); flex: none; }
 
+  /* ---------- add-to-home-screen tip ---------- */
+  .home-tip {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 12px;
+    background: var(--tray); border-radius: 24px; padding: 10px 8px 10px 10px;
+  }
+  .home-tip .ic {
+    width: 42px; height: 42px; border-radius: 13px; flex: none; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, #FF8AC8, #FFB36B);
+  }
+  .home-tip .txt { flex: 1; min-width: 0; }
+  .home-tip b { display: block; font-size: 15px; font-weight: 600; }
+  .home-tip span { display: block; font-size: 13px; color: var(--muted); }
+  .home-tip .pill-btn { height: 36px; padding: 0 16px; font-size: 14px; }
+  .home-tip .x { width: 30px; height: 30px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: 50%; }
+
   /* ---------- tray + bento ---------- */
   .tray { background: var(--tray); border-radius: 32px; padding: 10px; }
   .tray + .tray { margin-top: 12px; }
@@ -330,6 +345,15 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Title, author, fandom, tag" autocomplete="off">
   </label>
+
+  <div class="home-tip" id="homeTip" hidden>
+    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v6M9 11h6"/></svg></div>
+    <div class="txt"><b>Add to Home Screen</b><span>Open your shelf in one tap</span></div>
+    <button class="pill-btn" id="homeAdd">Add</button>
+    <button class="x" id="homeTipClose" aria-label="Hide">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
 
   <div class="tray">
     <div class="bento" id="bento">
@@ -958,8 +982,23 @@
     }
   });
 
+  // ---------------- Home screen shortcut (Telegram 8.0+) ----------------
+  function initHomeTip() {
+    if (!ver('8.0') || localStorage.getItem('shelf_hometip') === 'off') return;
+    tg.checkHomeScreenStatus(status => {
+      if (status === 'missed' || status === 'unknown') $('#homeTip').hidden = false;
+    });
+    tg.onEvent('homeScreenAdded', () => { $('#homeTip').hidden = true; haptic.ok(); toast('Added to Home Screen'); });
+  }
+  $('#homeAdd').addEventListener('click', () => { haptic.tap(); if (ver('8.0')) tg.addToHomeScreen(); });
+  $('#homeTipClose').addEventListener('click', () => {
+    $('#homeTip').hidden = true;
+    localStorage.setItem('shelf_hometip', 'off');
+  });
+
   // ---------------- Start ----------------
   renderTop();
+  initHomeTip();
   Promise.all([store.all(), store.getGoal()])
     .then(([list, g]) => { items = list; goal = g; })
     .catch(err => alertBox('Couldn\'t load your shelf: ' + err))
