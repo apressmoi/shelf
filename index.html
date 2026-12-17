@@ -294,10 +294,18 @@
   .fields + .fields { margin-top: 10px; }
   .field { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .field:last-child { border-bottom: 0; }
+  /* no divider under the last visible field (fanfic-only fields are hidden for books) */
+  .field:not(:has(~ .field:not([hidden]))) { border-bottom: 0; }
   .field label, .field .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
   .field input, .field textarea { width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; font-size: 16px; }
   .field textarea { resize: none; min-height: 84px; line-height: 1.5; }
   .field input[type="date"] { min-height: 26px; }
+  /* chips with values typed before */
+  .sugg { display: flex; gap: 6px; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
+  .sugg::-webkit-scrollbar { display: none; }
+  .sugg button { flex: none; height: 32px; max-width: 240px; padding: 0 13px; border-radius: 16px; background: var(--tray);
+    box-shadow: 0 1px 4px rgba(0,0,0,.07); font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sugg button:active { background: var(--pill); color: var(--on-pill); }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .pills button { height: 36px; padding: 0 15px; border-radius: 18px; background: var(--tray); font-size: 14.5px; font-weight: 500; }
   .pills button.on { background: var(--pill); color: var(--on-pill); }
@@ -464,15 +472,15 @@
     <div class="fields" style="margin-top:8px">
       <div class="field">
         <label for="fAuthor" data-i18n="author">Author</label>
-        <input id="fAuthor" maxlength="120" placeholder="Name or pen name" data-i18n-ph="authorPh">
+        <input id="fAuthor" autocomplete="off" maxlength="120" placeholder="Name or pen name" data-i18n-ph="authorPh">
       </div>
       <div class="field fic-only">
         <label for="fFandom" data-i18n="fandom">Fandom</label>
-        <input id="fFandom" maxlength="120" placeholder="e.g. Harry Potter" data-i18n-ph="fandomPh">
+        <input id="fFandom" autocomplete="off" maxlength="120" placeholder="e.g. Harry Potter" data-i18n-ph="fandomPh">
       </div>
       <div class="field fic-only">
         <label for="fPairing" data-i18n="pairing">Pairing or characters</label>
-        <input id="fPairing" maxlength="150" placeholder="e.g. Draco/Hermione" data-i18n-ph="pairingPh">
+        <input id="fPairing" autocomplete="off" maxlength="150" placeholder="e.g. Draco/Hermione" data-i18n-ph="pairingPh">
       </div>
       <div class="field fic-only">
         <span class="lbl" data-i18n="length">Length</span>
@@ -1123,6 +1131,54 @@
   F.title.addEventListener('input', () => { growTitle(); syncForm(); });
   F.title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); F.author.focus(); } });
   [F.link, F.notes, F.cur, F.tot].forEach(el => el.addEventListener('input', syncForm));
+
+  // ---------------- Suggestions from earlier entries ----------------
+  // Author (per type), fandom and pairing: tap a chip to fill the field
+  function suggest(key) {
+    const q = F[key].value.trim().toLowerCase();
+    const fandom = F.fandom.value.trim().toLowerCase();
+    const count = new Map();
+    for (const i of items) {
+      if (i.id === editing.id || i.type !== editing.type) continue;
+      const v = (i[key] || '').trim();
+      if (!v) continue;
+      const c = count.get(v) || { v, n: 0, near: 0 };
+      c.n++;
+      // pairings from the same fandom come first
+      if (key === 'pairing' && fandom && (i.fandom || '').trim().toLowerCase() === fandom) c.near++;
+      count.set(v, c);
+    }
+    return [...count.values()]
+      .filter(c => { const l = c.v.toLowerCase(); return l !== q && (!q || l.includes(q)); })
+      .sort((a, b) => (q ? (b.v.toLowerCase().startsWith(q) - a.v.toLowerCase().startsWith(q)) : 0)
+        || b.near - a.near || b.n - a.n || a.v.localeCompare(b.v))
+      .slice(0, 10).map(c => c.v);
+  }
+  ['author', 'fandom', 'pairing'].forEach(key => {
+    const input = F[key];
+    const box = document.createElement('div');
+    box.className = 'sugg'; box.hidden = true;
+    input.after(box);
+    const show = () => {
+      const list = document.activeElement === input ? suggest(key) : [];
+      box.hidden = !list.length;
+      box.innerHTML = list.map(v => `<button type="button">${esc(v)}</button>`).join('');
+    };
+    input.addEventListener('focus', show);
+    input.addEventListener('input', show);
+    input.addEventListener('blur', () => { box.hidden = true; });
+    // keep the keyboard open while tapping a chip
+    box.addEventListener('pointerdown', e => e.preventDefault());
+    box.addEventListener('mousedown', e => e.preventDefault());
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      input.value = b.textContent;
+      haptic.tap();
+      box.hidden = true;
+      syncForm();
+    });
+  });
   $('#openLink').addEventListener('click', () => openLink(F.link.value.trim()));
 
   let saving = false;
