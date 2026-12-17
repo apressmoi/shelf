@@ -71,6 +71,7 @@
     background: var(--chip); box-shadow: var(--chip-shadow);
   }
   .round.on { background: var(--pill); color: var(--on-pill); }
+  .lang-btn { font-size: 14px; font-weight: 600; letter-spacing: .02em; }
 
   .searchbar {
     display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; margin: 0 0 12px;
@@ -105,6 +106,7 @@
     background: linear-gradient(160deg, var(--lime-a), var(--lime-b)); color: var(--lime-ink);
   }
   .w-today .date { font-size: 38px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+  .w-today .date .mon { display: block; font-size: 22px; letter-spacing: -.015em; margin-top: 4px; }
   .w-today .weekday { font-size: 15px; color: var(--lime-soft); }
   .w-today .left { display: flex; flex-direction: column; justify-content: space-between; }
   .w-today .left .label { font-size: 13px; color: var(--lime-soft); margin-top: 8px; }
@@ -376,20 +378,21 @@
 </head>
 <body>
 
-<div class="loading" id="loading">Opening your shelf…</div>
+<div class="loading" id="loading" data-i18n="loading">Opening your shelf…</div>
 
 <!-- ============ HOME ============ -->
 <section id="listView" class="wrap" hidden>
   <div class="topbar">
     <div class="avatar" id="avatar"></div>
-    <div class="hello"><small id="hello">Hi there!</small><b>My Shelf</b></div>
+    <div class="hello"><small id="hello">Hi there!</small><b data-i18n="myShelf">My Shelf</b></div>
+    <button class="round lang-btn" id="langBtn" aria-label="Language">EN</button>
   </div>
 
   <div class="home-tip" id="homeTip" hidden>
     <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v6M9 11h6"/></svg></div>
-    <div class="txt"><b>Add to Home Screen</b><span>Open your shelf in one tap</span></div>
-    <button class="pill-btn" id="homeAdd">Add</button>
-    <button class="x" id="homeTipClose" aria-label="Hide">
+    <div class="txt"><b data-i18n="tipTitle">Add to Home Screen</b><span data-i18n="tipSub">Open your shelf in one tap</span></div>
+    <button class="pill-btn" id="homeAdd" data-i18n="add">Add</button>
+    <button class="x" id="homeTipClose" aria-label="Hide" data-i18n-aria="hide">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </div>
@@ -400,7 +403,7 @@
         <div class="left">
           <div>
             <div class="date" id="todayDate"></div>
-            <div class="label">reading now</div>
+            <div class="label" data-i18n="readingNowLow">reading now</div>
           </div>
           <div class="weekday" id="todayWeekday"></div>
         </div>
@@ -413,7 +416,7 @@
         <button class="pill-btn" id="nextBtn">Pick one</button>
       </div>
 
-      <button class="w w-goal" id="goalBtn" aria-label="Yearly goal">
+      <button class="w w-goal" id="goalBtn" aria-label="Yearly goal" data-i18n-aria="goalTitle">
         <div class="big" id="goalBig">0</div>
         <div class="label" id="goalLabel">yearly goal</div>
         <div class="ring">
@@ -427,8 +430,8 @@
 
   <div class="tray" id="readingTray">
     <div class="sec-head">
-      <h2>Reading now</h2>
-      <button class="link-pill" id="toShelf">All books ›</button>
+      <h2 data-i18n="readingNow">Reading now</h2>
+      <button class="link-pill" id="toShelf" data-i18n="allBooks">All books ›</button>
     </div>
     <div class="items" id="readingList"></div>
   </div>
@@ -437,20 +440,20 @@
 <!-- ============ SHELF ============ -->
 <section id="shelfView" class="wrap" hidden>
   <div class="page-head">
-    <h1>Shelf</h1>
-    <button class="round" id="searchBtn" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-    <button class="round" id="caseBtn" aria-label="Bookcase view"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18M5.5 20V5M9.5 20V7M13.5 20V5.5M16.5 8l3.2 12"/></svg></button>
+    <h1 data-i18n="shelf">Shelf</h1>
+    <button class="round" id="searchBtn" aria-label="Search" data-i18n-aria="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="round" id="caseBtn" aria-label="Bookcase view" data-i18n-aria="caseView"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18M5.5 20V5M9.5 20V7M13.5 20V5.5M16.5 8l3.2 12"/></svg></button>
   </div>
 
   <label class="searchbar" id="searchBar" hidden>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Title, author, fandom, tag" autocomplete="off">
+    <input id="q" type="search" placeholder="Title, author, fandom, tag" data-i18n-ph="searchPh" autocomplete="off">
   </label>
 
   <div class="tray">
     <div class="seg kind-seg" id="kindSeg">
-      <button data-v="book" class="on">Books <b id="cntBook">0</b></button>
-      <button data-v="fic">Fanfics <b id="cntFic">0</b></button>
+      <button data-v="book" class="on"><span data-i18n="books">Books</span> <b id="cntBook">0</b></button>
+      <button data-v="fic"><span data-i18n="fanfics">Fanfics</span> <b id="cntFic">0</b></button>
     </div>
 
     <div id="listMode">
@@ -469,12 +472,12 @@
 <!-- ============ FORM ============ -->
 <section id="formView" class="wrap" hidden>
   <div class="form-top">
-    <button class="round" id="fbBack" aria-label="Back" hidden>
+    <button class="round" id="fbBack" aria-label="Back" data-i18n-aria="back" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <div class="seg type-seg" id="fType">
-      <button data-v="book">Book</button>
-      <button data-v="fic">Fanfic</button>
+      <button data-v="book" data-i18n="book">Book</button>
+      <button data-v="fic" data-i18n="fanfic">Fanfic</button>
     </div>
   </div>
 
@@ -485,41 +488,41 @@
 
     <div class="fields" style="margin-top:8px">
       <div class="field">
-        <label for="fAuthor">Author</label>
-        <input id="fAuthor" maxlength="120" placeholder="Name or pen name">
+        <label for="fAuthor" data-i18n="author">Author</label>
+        <input id="fAuthor" maxlength="120" placeholder="Name or pen name" data-i18n-ph="authorPh">
       </div>
       <div class="field fic-only">
-        <label for="fFandom">Fandom</label>
-        <input id="fFandom" maxlength="120" placeholder="e.g. Harry Potter">
+        <label for="fFandom" data-i18n="fandom">Fandom</label>
+        <input id="fFandom" maxlength="120" placeholder="e.g. Harry Potter" data-i18n-ph="fandomPh">
       </div>
       <div class="field fic-only">
-        <label for="fPairing">Pairing or characters</label>
-        <input id="fPairing" maxlength="150" placeholder="e.g. Draco/Hermione">
+        <label for="fPairing" data-i18n="pairing">Pairing or characters</label>
+        <input id="fPairing" maxlength="150" placeholder="e.g. Draco/Hermione" data-i18n-ph="pairingPh">
       </div>
       <div class="field fic-only">
-        <span class="lbl">Length</span>
+        <span class="lbl" data-i18n="length">Length</span>
         <div class="pills" id="fSize">
-          <button data-v="drabble">Drabble</button><button data-v="oneshot">One-shot</button><button data-v="midi">Mid-length</button><button data-v="long">Longfic</button>
+          <button data-v="drabble" data-i18n="Sz_drabble">Drabble</button><button data-v="oneshot" data-i18n="Sz_oneshot">One-shot</button><button data-v="midi" data-i18n="Sz_midi">Mid-length</button><button data-v="long" data-i18n="Sz_long">Longfic</button>
         </div>
       </div>
       <div class="field fic-only">
-        <label for="fLink">Link</label>
-        <input id="fLink" type="url" maxlength="400" placeholder="archiveofourown.org or fanfiction.net" inputmode="url">
-        <button class="link-btn" id="openLink" hidden>Open fic</button>
+        <label for="fLink" data-i18n="link">Link</label>
+        <input id="fLink" type="url" maxlength="400" placeholder="archiveofourown.org or fanfiction.net" inputmode="url" data-i18n-ph="linkPh">
+        <button class="link-btn" id="openLink" hidden data-i18n="openFic">Open fic</button>
       </div>
     </div>
 
     <div class="fields">
       <div class="field">
-        <span class="lbl">Status</span>
+        <span class="lbl" data-i18n="status">Status</span>
         <div class="pills" id="fStatus">
-          <button data-v="reading">Reading</button><button data-v="want">Want to read</button><button data-v="done">Finished</button><button data-v="dropped">Dropped</button>
+          <button data-v="reading" data-i18n="st_reading">Reading</button><button data-v="want" data-i18n="st_want">Want to read</button><button data-v="done" data-i18n="st_done">Finished</button><button data-v="dropped" data-i18n="st_dropped">Dropped</button>
         </div>
       </div>
       <div class="field" id="progField">
-        <span class="lbl" id="progLabel">Progress in</span>
+        <span class="lbl" id="progLabel" data-i18n="progressIn">Progress in</span>
         <div class="pills" id="fUnit" style="margin-bottom:10px">
-          <button data-v="pages">Pages</button><button data-v="chapters">Chapters</button><button data-v="loc">Locations</button><button data-v="percent">Percent</button>
+          <button data-v="pages" data-i18n="U_pages">Pages</button><button data-v="chapters" data-i18n="U_chapters">Chapters</button><button data-v="loc" data-i18n="U_loc">Locations</button><button data-v="percent" data-i18n="U_percent">Percent</button>
         </div>
         <div class="two" id="progTwo">
           <label class="num"><small id="progCurLbl">Chapters read</small><input id="fCur" type="number" inputmode="numeric" min="0" max="99999" placeholder="0"></label>
@@ -528,41 +531,41 @@
         <div id="progPreview"></div>
       </div>
       <div class="field" id="ratingField">
-        <span class="lbl">Rating</span>
+        <span class="lbl" data-i18n="rating">Rating</span>
         <div class="stars" id="fRating">
           <button data-v="1" aria-label="1 star">★</button><button data-v="2" aria-label="2 stars">★</button><button data-v="3" aria-label="3 stars">★</button><button data-v="4" aria-label="4 stars">★</button><button data-v="5" aria-label="5 stars">★</button>
         </div>
       </div>
       <div class="field" id="dateField">
-        <label for="fDate">Date finished</label>
+        <label for="fDate" data-i18n="dateFinished">Date finished</label>
         <input id="fDate" type="date">
       </div>
     </div>
 
     <div class="fields">
       <div class="field">
-        <label for="fTags">Tags, separated by commas</label>
-        <input id="fTags" maxlength="200" placeholder="angst, reread, happy ending">
+        <label for="fTags" data-i18n="tags">Tags, separated by commas</label>
+        <input id="fTags" maxlength="200" placeholder="angst, reread, happy ending" data-i18n-ph="tagsPh">
       </div>
       <div class="field">
-        <label for="fNotes">Notes <span class="count" id="notesCount"></span></label>
-        <textarea id="fNotes" maxlength="1500" placeholder="Thoughts, favourite quotes"></textarea>
+        <label for="fNotes"><span data-i18n="notes">Notes</span> <span class="count" id="notesCount"></span></label>
+        <textarea id="fNotes" maxlength="1500" placeholder="Thoughts, favourite quotes" data-i18n-ph="notesPh"></textarea>
       </div>
     </div>
   </div>
 
-  <button class="danger-btn" id="deleteBtn" hidden>Remove from shelf</button>
+  <button class="danger-btn" id="deleteBtn" hidden data-i18n="remove">Remove from shelf</button>
 </section>
 
 <!-- floating tab bar -->
 <nav class="dock" id="dock" hidden>
-  <button data-nav="home" class="on" aria-label="Home">
+  <button data-nav="home" class="on" aria-label="Home" data-i18n-aria="home">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
   </button>
-  <button class="add" id="addBtn" aria-label="Add">
+  <button class="add" id="addBtn" aria-label="Add" data-i18n-aria="add">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
-  <button data-nav="shelf" aria-label="Shelf">
+  <button data-nav="shelf" aria-label="Shelf" data-i18n-aria="shelf">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18M5.5 20V5M9.5 20V7M13.5 20V5.5M16.5 8l3.2 12"/></svg>
   </button>
 </nav>
@@ -570,14 +573,14 @@
 <!-- goal sheet -->
 <div class="scrim" id="goalSheet" hidden>
   <div class="sheet" role="dialog" aria-labelledby="goalTitle">
-    <h3 id="goalTitle">Yearly goal</h3>
-    <p>How many stories do you want to read?</p>
+    <h3 id="goalTitle" data-i18n="goalTitle">Yearly goal</h3>
+    <p data-i18n="goalQ">How many stories do you want to read?</p>
     <div class="stepper">
-      <button class="round" id="goalMinus" aria-label="Fewer">−</button>
+      <button class="round" id="goalMinus" aria-label="Fewer" data-i18n-aria="fewer">−</button>
       <b id="goalVal">20</b>
-      <button class="round" id="goalPlus" aria-label="More">+</button>
+      <button class="round" id="goalPlus" aria-label="More" data-i18n-aria="more">+</button>
     </div>
-    <button class="pill-btn" id="goalSave">Save goal</button>
+    <button class="pill-btn" id="goalSave" data-i18n="saveGoal">Save goal</button>
   </div>
 </div>
 
@@ -691,6 +694,13 @@
       if (cloud) return call(cloud.removeItem, PREFIX + id);
       localStorage.setItem('shelf', JSON.stringify(all));
     },
+    async getLang() {
+      try { return cloud ? await call(cloud.getItem, 'lang') : localStorage.getItem('shelf_lang'); } catch (e) { return ''; }
+    },
+    async setLang(v) {
+      localStorage.setItem('shelf_lang', v);
+      if (cloud) return call(cloud.setItem, 'lang', v);
+    },
     async getGoal() {
       const v = cloud ? await call(cloud.getItem, 'goal') : localStorage.getItem('shelf_goal');
       return +v || 20;
@@ -709,16 +719,111 @@
   let caseView = false;    // bookcase view on the shelf screen
   let editing = null;
 
-  const STATUS = { reading: 'Reading', want: 'Want to read', done: 'Finished', dropped: 'Dropped' };
-  const SIZE = { drabble: 'drabble', oneshot: 'one-shot', midi: 'mid-length', long: 'longfic' };
+  // ---------------- Languages ----------------
+  const pl = (n, one, many) => n === 1 ? one : many;                         // English
+  const plUk = (n, one, few, many) => {                                       // Ukrainian
+    const m10 = n % 10, m100 = n % 100;
+    return m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
+  };
+  const UNIT_EN = { pages: ['page', 'pages'], chapters: ['chapter', 'chapters'], loc: ['location', 'locations'] };
+  const UNIT_UK = { pages: ['сторінка', 'сторінки', 'сторінок'], chapters: ['розділ', 'розділи', 'розділів'], loc: ['локація', 'локації', 'локацій'] };
+  const I18N = {
+    en: {
+      locale: 'en-US', title: 'My Shelf', loading: 'Opening your shelf…', myShelf: 'My Shelf',
+      hi: n => `Hi, ${n}`, hiThere: 'Hi there!',
+      tipTitle: 'Add to Home Screen', tipSub: 'Open your shelf in one tap', add: 'Add', hide: 'Hide', addedHome: 'Added to Home Screen',
+      readingNowLow: 'reading now', readingNow: 'Reading now', allBooks: 'All books ›',
+      nothingYet: 'Nothing yet', tapToAdd: 'Tap to add one',
+      nextQ: 'What to read next?', wantEmpty: 'Your want-to-read list is empty', pickOne: 'Pick one', addOne: 'Add one', howAbout: 'How about this one?',
+      goalTitle: 'Yearly goal', goalOf: y => `${y} goal`, goalQ: 'How many stories do you want to read?', fewer: 'Fewer', more: 'More',
+      saveGoal: 'Save goal', goalSaved: 'Goal saved', errGoal: 'Couldn\'t save the goal: ',
+      shelf: 'Shelf', search: 'Search', caseView: 'Bookcase view', searchPh: 'Title, author, fandom, tag',
+      books: 'Books', fanfics: 'Fanfics', book: 'Book', fanfic: 'Fanfic', bookLow: 'book', ficLow: 'fanfic',
+      tab_all: 'All', tab_reading: 'Reading', tab_want: 'Want', tab_done: 'Finished', tab_dropped: 'Dropped',
+      st_reading: 'Reading', st_want: 'Want to read', st_done: 'Finished', st_dropped: 'Dropped',
+      Sz_drabble: 'Drabble', Sz_oneshot: 'One-shot', Sz_midi: 'Mid-length', Sz_long: 'Longfic',
+      sz_drabble: 'drabble', sz_oneshot: 'one-shot', sz_midi: 'mid-length', sz_long: 'longfic',
+      U_pages: 'Pages', U_chapters: 'Chapters', U_loc: 'Locations', U_percent: 'Percent',
+      left: (n, u) => `${n} ${pl(n, ...UNIT_EN[u])} left`, pctLeft: n => `${n}% left`, allDone: 'all done',
+      ofTotal: (c, tt, u) => `${c} of ${tt} ${UNIT_EN[u][1]}`, pctRead: n => `${n}% read`,
+      curLbl: u => u === 'percent' ? 'Percent read' : `${UNIT_EN[u][1][0].toUpperCase() + UNIT_EN[u][1].slice(1)} read`,
+      totLbl: u => `Total ${UNIT_EN[u === 'percent' ? 'pages' : u][1]}`,
+      finishedHead: (n, ty) => `<b>${n}</b>${ty === 'fic' ? pl(n, 'fanfic', 'fanfics') : pl(n, 'book', 'books')} finished`,
+      caseEmpty: ty => `Finished ${ty === 'fic' ? 'fanfics' : 'books'} will stand here`,
+      nothingFound: '<b>Nothing found</b>Try another word or filter',
+      noneYet: ty => ty === 'fic'
+        ? '<b>No fanfics yet</b>Add a fanfic you\'re reading<br><button class="pill-btn" id="emptyAdd">Add a fanfic</button>'
+        : '<b>No books yet</b>Add a book you\'re reading<br><button class="pill-btn" id="emptyAdd">Add a book</button>',
+      back: 'Back', titlePh: 'Title', bookTitle: 'Book title', ficTitle: 'Fic title',
+      author: 'Author', authorPh: 'Name or pen name', fandom: 'Fandom', fandomPh: 'e.g. Harry Potter',
+      pairing: 'Pairing or characters', pairingPh: 'e.g. Draco/Hermione', length: 'Length',
+      link: 'Link', linkPh: 'archiveofourown.org or fanfiction.net', openFic: 'Open fic',
+      status: 'Status', progressIn: 'Progress in', rating: 'Rating', dateFinished: 'Date finished',
+      tags: 'Tags, separated by commas', tagsPh: 'angst, reread, happy ending', notes: 'Notes', notesPh: 'Thoughts, favourite quotes',
+      remove: 'Remove from shelf', save: 'Save', addToShelf: 'Add to shelf', needTitle: 'Add a title first',
+      tooLong: 'This entry is too long. Shorten the notes and try again.', added: 'Added to shelf', saved: 'Saved',
+      errSave: 'Couldn\'t save: ', confirmRemove: x => `Remove “${x}” from your shelf? This can't be undone.`,
+      removed: 'Removed from shelf', errRemove: 'Couldn\'t remove: ', errLoad: 'Couldn\'t load your shelf: ',
+      home: 'Home', language: 'Language',
+    },
+    uk: {
+      locale: 'uk-UA', title: 'Моя полиця', loading: 'Відкриваю полицю…', myShelf: 'Моя полиця',
+      hi: n => `Привіт, ${n}`, hiThere: 'Привіт!',
+      tipTitle: 'Додати на головний екран', tipSub: 'Відкривай полицю одним дотиком', add: 'Додати', hide: 'Сховати', addedHome: 'Додано на головний екран',
+      readingNowLow: 'читаю зараз', readingNow: 'Читаю зараз', allBooks: 'Усі книги ›',
+      nothingYet: 'Поки нічого', tapToAdd: 'Натисни, щоб додати',
+      nextQ: 'Що читати далі?', wantEmpty: 'Список «хочу» порожній', pickOne: 'Обрати', addOne: 'Додати', howAbout: 'Як щодо цієї?',
+      goalTitle: 'Ціль на рік', goalOf: y => `ціль на ${y}`, goalQ: 'Скільки історій хочеш прочитати?', fewer: 'Менше', more: 'Більше',
+      saveGoal: 'Зберегти ціль', goalSaved: 'Ціль збережено', errGoal: 'Не вдалося зберегти ціль: ',
+      shelf: 'Полиця', search: 'Пошук', caseView: 'Вигляд полиці', searchPh: 'Назва, автор, фандом, мітка',
+      books: 'Книги', fanfics: 'Фанфіки', book: 'Книга', fanfic: 'Фанфік', bookLow: 'книга', ficLow: 'фанфік',
+      tab_all: 'Усі', tab_reading: 'Читаю', tab_want: 'Хочу', tab_done: 'Прочитано', tab_dropped: 'Покинуто',
+      st_reading: 'Читаю', st_want: 'Хочу прочитати', st_done: 'Прочитано', st_dropped: 'Покинуто',
+      Sz_drabble: 'Драбл', Sz_oneshot: 'Міні', Sz_midi: 'Міді', Sz_long: 'Максі',
+      sz_drabble: 'драбл', sz_oneshot: 'міні', sz_midi: 'міді', sz_long: 'максі',
+      U_pages: 'Сторінки', U_chapters: 'Розділи', U_loc: 'Локації', U_percent: 'Відсотки',
+      left: (n, u) => `ще ${n} ${plUk(n, ...UNIT_UK[u])}`, pctLeft: n => `ще ${n}%`, allDone: 'дочитано',
+      ofTotal: (c, tt, u) => `${c} з ${tt} ${UNIT_UK[u][2]}`, pctRead: n => `прочитано ${n}%`,
+      curLbl: u => u === 'percent' ? 'Прочитано, %' : `Прочитано ${UNIT_UK[u][2]}`,
+      totLbl: u => `Усього ${UNIT_UK[u === 'percent' ? 'pages' : u][2]}`,
+      finishedHead: (n, ty) => `<b>${n}</b>${ty === 'fic' ? plUk(n, 'фанфік', 'фанфіки', 'фанфіків') : plUk(n, 'книга', 'книги', 'книг')} прочитано`,
+      caseEmpty: ty => `Тут стоятимуть прочитані ${ty === 'fic' ? 'фанфіки' : 'книги'}`,
+      nothingFound: '<b>Нічого не знайдено</b>Спробуй інше слово або фільтр',
+      noneYet: ty => ty === 'fic'
+        ? '<b>Поки немає фанфіків</b>Додай фанфік, який читаєш<br><button class="pill-btn" id="emptyAdd">Додати фанфік</button>'
+        : '<b>Поки немає книг</b>Додай книгу, яку читаєш<br><button class="pill-btn" id="emptyAdd">Додати книгу</button>',
+      back: 'Назад', titlePh: 'Назва', bookTitle: 'Назва книги', ficTitle: 'Назва фанфіка',
+      author: 'Автор', authorPh: 'Ім\'я або нікнейм', fandom: 'Фандом', fandomPh: 'Напр., Гаррі Поттер',
+      pairing: 'Пейринг або персонажі', pairingPh: 'Напр., Драко/Герміона', length: 'Розмір',
+      link: 'Посилання', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Відкрити фанфік',
+      status: 'Статус', progressIn: 'Прогрес у', rating: 'Оцінка', dateFinished: 'Дата прочитання',
+      tags: 'Мітки через кому', tagsPh: 'ангст, перечитати, хепі-енд', notes: 'Нотатки', notesPh: 'Враження, улюблені цитати',
+      remove: 'Прибрати з полиці', save: 'Зберегти', addToShelf: 'Додати на полицю', needTitle: 'Спочатку напиши назву',
+      tooLong: 'Запис задовгий. Скороти нотатки й спробуй ще раз.', added: 'Додано на полицю', saved: 'Збережено',
+      errSave: 'Не вдалося зберегти: ', confirmRemove: x => `Прибрати «${x}» з полиці? Це не можна скасувати.`,
+      removed: 'Прибрано з полиці', errRemove: 'Не вдалося прибрати: ', errLoad: 'Не вдалося завантажити полицю: ',
+      home: 'Головна', language: 'Мова',
+    },
+  };
+  let lang = 'en';
+  const t = (k, ...a) => { const v = I18N[lang][k] ?? I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
+
+  // Static text in the page carries data-i18n / data-i18n-ph / data-i18n-aria
+  function applyLang() {
+    root.lang = lang === 'uk' ? 'uk' : 'en';
+    document.title = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    $('#langBtn').textContent = lang === 'uk' ? 'UA' : 'EN';
+    $('#langBtn').setAttribute('aria-label', t('language'));
+  }
+
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => new Date().toISOString().slice(0, 10);
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const plural = (n, one, many) => n === 1 ? one : many;
   // Progress can be counted in pages, chapters, Kindle locations or percent
   const unitOf = i => i.punit || (i.type === 'fic' ? 'chapters' : 'pages');
-  const UNITS = { pages: ['page', 'pages'], chapters: ['chapter', 'chapters'], loc: ['location', 'locations'], percent: ['%', '%'] };
-  const unitWords = i => UNITS[unitOf(i)];
   // returns { cur, tot } with percent normalised to 0..100
   function progOf(i) {
     if (unitOf(i) === 'percent') return { cur: Math.min(+i.pcur || 0, 100), tot: +i.pcur > 0 ? 100 : 0 };
@@ -747,9 +852,8 @@
     if (!tot) return '';
     const N = 22, filled = Math.round(cur / tot * N);
     const left = tot - cur;
-    const [one, many] = unitWords(i);
-    const text = left <= 0 ? 'all done'
-      : unitOf(i) === 'percent' ? `${left}% left` : `${left} ${plural(left, one, many)} left`;
+    const text = left <= 0 ? t('allDone')
+      : unitOf(i) === 'percent' ? t('pctLeft', left) : t('left', left, unitOf(i));
     return `<div class="prog"><div class="bars">${Array.from({ length: N }, (_, k) =>
       `<i class="${k < filled ? 'f' : ''}" style="${k < filled ? `opacity:${(.35 + .65 * (k + 1) / Math.max(filled, 1)).toFixed(2)}` : ''}"></i>`).join('')}</div><span>${text}</span></div>`;
   }
@@ -758,7 +862,7 @@
   function renderTop() {
     const u = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user;
     const name = u ? u.first_name : '';
-    $('#hello').textContent = name ? `Hi, ${name}` : 'Hi there!';
+    $('#hello').textContent = name ? t('hi', name) : t('hiThere');
     $('#avatar').innerHTML = u && u.photo_url
       ? `<img src="${esc(u.photo_url)}" alt="">`
       : esc((name || 'R').charAt(0).toUpperCase());
@@ -766,27 +870,31 @@
 
   function renderBento() {
     const d = new Date();
-    $('#todayDate').textContent = `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
-    $('#todayWeekday').textContent = d.toLocaleString('en-US', { weekday: 'long' });
+    // Ukrainian: big day number with the full month underneath ("17 / грудня")
+    $('#todayDate').innerHTML = lang === 'uk'
+      ? `${d.getDate()}<small class="mon">${esc(d.toLocaleString('uk-UA', { day: 'numeric', month: 'long' }).replace(/^\d+\s*/, ''))}</small>`
+      : `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
+    const wd = d.toLocaleString(t('locale'), { weekday: 'long' });
+    $('#todayWeekday').textContent = wd.charAt(0).toUpperCase() + wd.slice(1);
 
     const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
     $('#minis').innerHTML = reading.length
       ? reading.slice(0, 3).map(i => {
           const { cur, tot } = progOf(i);
-          const sub = !tot ? (i.type === 'fic' ? (i.fandom || i.author || 'fanfic') : (i.author || 'book'))
-            : unitOf(i) === 'percent' ? `${cur}% read` : `${cur} of ${tot} ${unitWords(i)[1]}`;
+          const sub = !tot ? (i.type === 'fic' ? (i.fandom || i.author || t('ficLow')) : (i.author || t('bookLow')))
+            : unitOf(i) === 'percent' ? t('pctRead', cur) : t('ofTotal', cur, tot, unitOf(i));
           return `<button class="mini ${i.type}" data-id="${esc(i.id)}"><div><b>${esc(i.title)}</b><span>${esc(sub)}</span></div></button>`;
         }).join('')
-      : `<button class="mini" id="miniAdd"><div><b>Nothing yet</b><span>Tap to add one</span></div></button>`;
+      : `<button class="mini" id="miniAdd"><div><b>${t('nothingYet')}</b><span>${t('tapToAdd')}</span></div></button>`;
 
     const want = items.filter(i => i.status === 'want');
-    $('#nextText').textContent = want.length ? 'What to read next?' : 'Your want-to-read list is empty';
-    $('#nextBtn').textContent = want.length ? 'Pick one' : 'Add one';
+    $('#nextText').textContent = want.length ? t('nextQ') : t('wantEmpty');
+    $('#nextBtn').textContent = want.length ? t('pickOne') : t('addOne');
 
     const year = String(d.getFullYear());
     const doneYear = items.filter(i => i.status === 'done' && (i.finished || '').startsWith(year)).length;
     $('#goalBig').innerHTML = `${doneYear}<small> / ${goal}</small>`;
-    $('#goalLabel').textContent = `${year} goal`;
+    $('#goalLabel').textContent = t('goalOf', year);
     const C = 2 * Math.PI * 47;
     requestAnimationFrame(() => { $('#goalArc').style.strokeDashoffset = (C * (1 - Math.min(doneYear / goal, 1))).toFixed(1); });
   }
@@ -794,7 +902,7 @@
   function renderStrip() {
     const pool = items.filter(i => i.type === filter.type);
     const n = st => st === 'all' ? pool.length : pool.filter(i => i.status === st).length;
-    const defs = [['all', 'All'], ['reading', 'Reading'], ['want', 'Want'], ['done', 'Finished'], ['dropped', 'Dropped']];
+    const defs = ['all', 'reading', 'want', 'done', 'dropped'].map(v => [v, t('tab_' + v)]);
     $('#strip').innerHTML = defs.map(([v, label]) =>
       `<button data-v="${v}" class="${filter.status === v ? 'on' : ''}">${label}<b>${n(v)}</b></button>`).join('');
   }
@@ -812,7 +920,7 @@
   const ORDER = { reading: 0, want: 1, done: 2, dropped: 3 };
   function itemHTML(i) {
     const sub = [];
-    if (i.type === 'fic' && i.size) sub.push(SIZE[i.size] || i.size);
+    if (i.type === 'fic' && i.size) sub.push(t('sz_' + i.size) || i.size);
     const metaA = i.author || '';
     const metaB = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') : '';
     let foot = '';
@@ -821,7 +929,7 @@
     if (!foot && (i.tags || []).length) foot = `<span class="item-tags">${i.tags.slice(0, 4).map(t => '#' + esc(t)).join(' ')}</span>`;
     return `<button class="item" data-id="${esc(i.id)}">
       <div>
-        <span class="badge ${i.status}">${STATUS[i.status]}${sub.length ? ` <em>• ${esc(sub.join(' • '))}</em>` : ''}</span>
+        <span class="badge ${i.status}">${t('st_' + i.status)}${sub.length ? ` <em>• ${esc(sub.join(' • '))}</em>` : ''}</span>
         <div class="item-title">${esc(i.title)}</div>
         ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
         ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
@@ -850,11 +958,10 @@
   function renderBookcase() {
     const done = items.filter(i => i.type === filter.type && i.status === 'done' && matches(i))
       .sort((a, b) => (a.finished || '9999').localeCompare(b.finished || '9999') || a.updated - b.updated);
-    const noun = filter.type === 'fic' ? ['fanfic', 'fanfics'] : ['book', 'books'];
-    $('#caseHead').innerHTML = `<b>${done.length}</b>${plural(done.length, ...noun)} finished`;
+    $('#caseHead').innerHTML = t('finishedHead', done.length, filter.type);
     const box = $('#bookcase');
     if (!done.length) {
-      box.innerHTML = `<div class="case-row"></div><div class="case-plank"></div><p class="case-empty">Finished ${noun[1]} will stand here</p>`;
+      box.innerHTML = `<div class="case-row"></div><div class="case-plank"></div><p class="case-empty">${t('caseEmpty', filter.type)}</p>`;
       return;
     }
     const W = Math.max(box.clientWidth - 24, 200), GAP = 3;
@@ -885,10 +992,7 @@
     $('#list').innerHTML = shown.map(itemHTML).join('');
     const empty = $('#empty');
     empty.hidden = !!shown.length;
-    const noun = filter.type === 'fic' ? 'fanfic' : 'book';
-    empty.innerHTML = items.some(i => i.type === filter.type)
-      ? `<b>Nothing found</b>Try another word or filter`
-      : `<b>No ${noun}s yet</b>Add a ${noun} you're reading<br><button class="pill-btn" id="emptyAdd">Add a ${noun}</button>`;
+    empty.innerHTML = items.some(i => i.type === filter.type) ? t('nothingFound') : t('noneYet', filter.type);
   }
 
   function renderList() {
@@ -952,7 +1056,7 @@
     if (!want.length) return showForm(null, { status: 'want' });
     const pickOne = want[Math.floor(Math.random() * want.length)];
     haptic.ok();
-    toast('How about this one?');
+    toast(t('howAbout'));
     showForm(pickOne);
   });
 
@@ -965,8 +1069,8 @@
   $('#goalMinus').addEventListener('click', () => step(-1));
   $('#goalPlus').addEventListener('click', () => step(1));
   $('#goalSave').addEventListener('click', async () => {
-    try { await store.setGoal(draftGoal); goal = draftGoal; haptic.ok(); toast('Goal saved'); }
-    catch (err) { alertBox('Couldn\'t save the goal: ' + err); }
+    try { await store.setGoal(draftGoal); goal = draftGoal; haptic.ok(); toast(t('goalSaved')); }
+    catch (err) { alertBox(t('errGoal') + err); }
     sheet.hidden = true; renderBento();
   });
 
@@ -984,7 +1088,7 @@
   function syncForm() {
     const isFic = editing.type === 'fic';
     document.querySelectorAll('.fic-only').forEach(el => el.hidden = !isFic);
-    F.title.placeholder = isFic ? 'Fic title' : 'Book title';
+    F.title.placeholder = isFic ? t('ficTitle') : t('bookTitle');
     pick($('#fType'), editing.type);
     pick($('#fStatus'), editing.status);
     pick($('#fSize'), editing.size || '');
@@ -994,9 +1098,8 @@
     $('#progField').hidden = editing.status !== 'reading';
     const unit = unitOf(editing), isPct = unit === 'percent';
     pick($('#fUnit'), unit);
-    const w = unitWords(editing)[1];
-    $('#progCurLbl').textContent = isPct ? 'Percent read' : `${w.charAt(0).toUpperCase() + w.slice(1)} read`;
-    $('#progTotLbl').textContent = `Total ${w}`;
+    $('#progCurLbl').textContent = t('curLbl', unit);
+    $('#progTotLbl').textContent = t('totLbl', unit);
     F.tot.closest('.num').hidden = isPct;
     $('#progTwo').classList.toggle('one', isPct);
     F.cur.max = isPct ? 100 : 99999;
@@ -1030,7 +1133,7 @@
     syncForm();
     growTitle();
     setBack(showList);
-    setMain(item ? 'Save' : 'Add to shelf', save);
+    setMain(item ? t('save') : t('addToShelf'), save);
     window.scrollTo(0, 0);
     if (!item) setTimeout(() => F.title.focus(), 60);
   }
@@ -1061,7 +1164,7 @@
   async function save() {
     if (saving) return;
     const title = F.title.value.trim().replace(/\s+/g, ' ');
-    if (!title) { haptic.error(); F.title.focus(); toast('Add a title first'); return; }
+    if (!title) { haptic.error(); F.title.focus(); toast(t('needTitle')); return; }
 
     const now = Date.now();
     const num = el => Math.max(0, Math.min(99999, parseInt(el.value, 10) || 0));
@@ -1087,7 +1190,7 @@
       item.size = editing.size || '';
       item.link = F.link.value.trim();
     }
-    if (JSON.stringify(item).length > 4000) { alertBox('This entry is too long. Shorten the notes and try again.'); return; }
+    if (JSON.stringify(item).length > 4000) { alertBox(t('tooLong')); return; }
 
     const isNew = !editing.id;
     const next = items.filter(i => i.id !== item.id).concat(item);
@@ -1097,11 +1200,11 @@
       await store.put(item, next);
       items = next;
       haptic.ok();
-      toast(isNew ? 'Added to shelf' : 'Saved');
+      toast(isNew ? t('added') : t('saved'));
       showList();
     } catch (err) {
       haptic.error();
-      alertBox('Couldn\'t save: ' + err);
+      alertBox(t('errSave') + err);
     } finally {
       saving = false;
       if (inTG) tg.MainButton.hideProgress();
@@ -1110,16 +1213,16 @@
 
   $('#deleteBtn').addEventListener('click', async () => {
     if (!editing || !editing.id) return;
-    if (!(await confirmBox(`Remove “${editing.title}” from your shelf? This can't be undone.`))) return;
+    if (!(await confirmBox(t('confirmRemove', editing.title)))) return;
     const next = items.filter(i => i.id !== editing.id);
     try {
       await store.remove(editing.id, next);
       items = next;
       haptic.ok();
-      toast('Removed from shelf');
+      toast(t('removed'));
       showList();
     } catch (err) {
-      alertBox('Couldn\'t remove: ' + err);
+      alertBox(t('errRemove') + err);
     }
   });
 
@@ -1129,7 +1232,7 @@
     tg.checkHomeScreenStatus(status => {
       if (status === 'missed' || status === 'unknown') $('#homeTip').hidden = false;
     });
-    tg.onEvent('homeScreenAdded', () => { $('#homeTip').hidden = true; haptic.ok(); toast('Added to Home Screen'); });
+    tg.onEvent('homeScreenAdded', () => { $('#homeTip').hidden = true; haptic.ok(); toast(t('addedHome')); });
   }
   $('#homeAdd').addEventListener('click', () => { haptic.tap(); if (ver('8.0')) tg.addToHomeScreen(); });
   $('#homeTipClose').addEventListener('click', () => {
@@ -1137,12 +1240,27 @@
     localStorage.setItem('shelf_hometip', 'off');
   });
 
+  // ---------------- Language switch ----------------
+  $('#langBtn').addEventListener('click', () => {
+    lang = lang === 'uk' ? 'en' : 'uk';
+    haptic.tap();
+    applyLang(); renderTop(); renderList();
+    store.setLang(lang).catch(() => {});
+  });
+
   // ---------------- Start ----------------
+  // Language: saved choice, else Ukrainian if Telegram is set to Ukrainian, else English
+  const tgLang = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
+  lang = localStorage.getItem('shelf_lang') || (tgLang === 'uk' ? 'uk' : 'en');
+  applyLang();
   renderTop();
   initHomeTip();
-  Promise.all([store.all(), store.getGoal()])
-    .then(([list, g]) => { items = list; goal = g; })
-    .catch(err => alertBox('Couldn\'t load your shelf: ' + err))
+  Promise.all([store.all(), store.getGoal(), store.getLang()])
+    .then(([list, g, savedLang]) => {
+      items = list; goal = g;
+      if (savedLang && I18N[savedLang] && savedLang !== lang) { lang = savedLang; applyLang(); renderTop(); }
+    })
+    .catch(err => alertBox(t('errLoad') + err))
     .finally(() => { $('#loading').hidden = true; showList(); });
 })();
 </script>
