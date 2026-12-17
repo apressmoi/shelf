@@ -249,6 +249,48 @@
   .empty b { display: block; color: var(--ink); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
   .empty .pill-btn { margin-top: 16px; }
 
+  /* ---------- shelf screen ---------- */
+  .page-head { display: flex; align-items: center; gap: 10px; padding: 2px 4px 14px; }
+  .page-head h1 { flex: 1; margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -.025em; }
+  .link-pill { height: 34px; padding: 0 14px; border-radius: 17px; background: var(--card); font-size: 14px; font-weight: 500; }
+  .kind-seg button { flex: 1; height: 40px; border-radius: 17px; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .kind-seg b { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .kind-seg button.on b { color: var(--ink); }
+
+  /* "real shelf" view of finished books */
+  .case-head { margin: 16px 6px 4px; font-size: 15px; color: var(--muted); }
+  .case-head b { color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin-right: 4px; }
+  .bookcase { padding: 10px 0 2px; }
+  .case-row { display: flex; align-items: flex-end; gap: 3px; padding: 0 12px; min-height: 120px; }
+  .case-plank {
+    height: 14px; margin: 0 0 26px; border-radius: 3px 3px 6px 6px;
+    background: linear-gradient(#EFE2D2 0 62%, #DCC6AB 62%);
+    box-shadow: 0 12px 16px -12px rgba(110,75,40,.55);
+  }
+  .spine {
+    position: relative; flex: none; width: var(--w); height: var(--h);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px 4px 2px 2px; color: var(--g3);
+    background:
+      linear-gradient(90deg, rgba(255,255,255,.45), rgba(255,255,255,0) 40%, rgba(0,0,0,.07)),
+      linear-gradient(180deg, var(--g1), var(--g2));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 1px 0 rgba(0,0,0,.04);
+    transition: transform .15s ease;
+  }
+  .spine:active { transform: translateY(-8px); }
+  .spine::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 8px;
+    border-top: 1.5px solid rgba(255,255,255,.75); border-bottom: 1.5px solid rgba(255,255,255,.75);
+  }
+  .spine.fic::before { left: 3px; right: 3px; height: 12px; border: 0; border-radius: 2px; background: rgba(255,255,255,.75); }
+  .spine span {
+    writing-mode: vertical-rl; transform: rotate(180deg); margin-top: 16px;
+    font-size: 11.5px; font-weight: 600; line-height: 1.1;
+    max-height: calc(var(--h) - 36px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .spine.thin span { font-size: 9.5px; }
+  .case-empty { text-align: center; color: var(--muted); padding: 30px 10px 10px; }
+
   /* ---------- floating tab bar ---------- */
   .dock {
     position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
@@ -341,15 +383,7 @@
   <div class="topbar">
     <div class="avatar" id="avatar"></div>
     <div class="hello"><small id="hello">Hi there!</small><b>My Shelf</b></div>
-    <button class="round" id="searchBtn" aria-label="Search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    </button>
   </div>
-
-  <label class="searchbar" id="searchBar" hidden>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Title, author, fandom, tag" autocomplete="off">
-  </label>
 
   <div class="home-tip" id="homeTip" hidden>
     <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v6M9 11h6"/></svg></div>
@@ -391,13 +425,44 @@
     </div>
   </div>
 
-  <div class="tray">
+  <div class="tray" id="readingTray">
     <div class="sec-head">
-      <h2 id="shelfTitle">Shelf</h2>
+      <h2>Reading now</h2>
+      <button class="link-pill" id="toShelf">All books ›</button>
     </div>
-    <div class="strip" id="strip"></div>
-    <div class="items" id="list"></div>
-    <div class="empty" id="empty" hidden></div>
+    <div class="items" id="readingList"></div>
+  </div>
+</section>
+
+<!-- ============ SHELF ============ -->
+<section id="shelfView" class="wrap" hidden>
+  <div class="page-head">
+    <h1>Shelf</h1>
+    <button class="round" id="searchBtn" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="round" id="caseBtn" aria-label="Bookcase view"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18M5.5 20V5M9.5 20V7M13.5 20V5.5M16.5 8l3.2 12"/></svg></button>
+  </div>
+
+  <label class="searchbar" id="searchBar" hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Title, author, fandom, tag" autocomplete="off">
+  </label>
+
+  <div class="tray">
+    <div class="seg kind-seg" id="kindSeg">
+      <button data-v="book" class="on">Books <b id="cntBook">0</b></button>
+      <button data-v="fic">Fanfics <b id="cntFic">0</b></button>
+    </div>
+
+    <div id="listMode">
+      <div class="strip" id="strip"></div>
+      <div class="items" id="list"></div>
+      <div class="empty" id="empty" hidden></div>
+    </div>
+
+    <div id="caseMode" hidden>
+      <p class="case-head" id="caseHead"></p>
+      <div class="bookcase" id="bookcase"></div>
+    </div>
   </div>
 </section>
 
@@ -491,20 +556,14 @@
 
 <!-- floating tab bar -->
 <nav class="dock" id="dock" hidden>
-  <button data-v="all" class="on" aria-label="All">
+  <button data-nav="home" class="on" aria-label="Home">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
-  </button>
-  <button data-v="book" aria-label="Books">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13M12 7c-1.5-1.2-4-2-8-2v13c4 0 6.5.8 8 2 1.5-1.2 4-2 8-2V5c-4 0-6.5.8-8 2Z"/></svg>
   </button>
   <button class="add" id="addBtn" aria-label="Add">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
-  <button data-v="fic" aria-label="Fanfics">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 4.5-12.5 11L6 20m2-5c4 0 7.5-2 9-5h-4c2-1 3.5-3 4-6"/></svg>
-  </button>
-  <button id="dockSearch" aria-label="Search">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <button data-nav="shelf" aria-label="Shelf">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18M5.5 20V5M9.5 20V7M13.5 20V5.5M16.5 8l3.2 12"/></svg>
   </button>
 </nav>
 
@@ -645,7 +704,9 @@
   // ---------------- Helpers ----------------
   let items = [];
   let goal = 20;
-  const filter = { type: 'all', status: 'all', q: '' };
+  const filter = { type: 'book', status: 'all', q: '' };
+  let view = 'home';       // 'home' | 'shelf'
+  let caseView = false;    // bookcase view on the shelf screen
   let editing = null;
 
   const STATUS = { reading: 'Reading', want: 'Want to read', done: 'Finished', dropped: 'Dropped' };
@@ -731,15 +792,15 @@
   }
 
   function renderStrip() {
-    const pool = items.filter(i => filter.type === 'all' || i.type === filter.type);
-    const n = s => s === 'all' ? pool.length : pool.filter(i => i.status === s).length;
+    const pool = items.filter(i => i.type === filter.type);
+    const n = st => st === 'all' ? pool.length : pool.filter(i => i.status === st).length;
     const defs = [['all', 'All'], ['reading', 'Reading'], ['want', 'Want'], ['done', 'Finished'], ['dropped', 'Dropped']];
     $('#strip').innerHTML = defs.map(([v, label]) =>
       `<button data-v="${v}" class="${filter.status === v ? 'on' : ''}">${label}<b>${n(v)}</b></button>`).join('');
   }
 
   function matches(i) {
-    if (filter.type !== 'all' && i.type !== filter.type) return false;
+    if (i.type !== filter.type) return false;
     if (filter.status !== 'all' && i.status !== filter.status) return false;
     if (filter.q) {
       const hay = [i.title, i.author, i.fandom, i.pairing, (i.tags || []).join(' '), i.notes].join(' ').toLowerCase();
@@ -770,67 +831,119 @@
     </button>`;
   }
 
-  function renderList() {
-    renderBento();
+  // Home: what you're reading now
+  function renderReading() {
+    const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
+    $('#readingTray').hidden = !reading.length;
+    $('#readingList').innerHTML = reading.map(itemHTML).join('');
+  }
+
+  // Shelf: real bookcase of finished items, packed into rows that fit the width
+  function spineLook(i) {
+    const h = hash(String(i.id || i.title || 'x'));
+    const widths = { drabble: 18, oneshot: 24, midi: 32, long: 42 };
+    const w = i.type === 'fic' ? (widths[i.size] || 28) : 30 + (h % 4) * 4;
+    const hgt = i.type === 'fic' ? 104 + (h >> 3) % 30 : 120 + (h >> 3) % 32;
+    const [g1, g2, g3] = COVERS[h % COVERS.length];
+    return { w, h: hgt, g1, g2, g3 };
+  }
+  function renderBookcase() {
+    const done = items.filter(i => i.type === filter.type && i.status === 'done' && matches(i))
+      .sort((a, b) => (a.finished || '9999').localeCompare(b.finished || '9999') || a.updated - b.updated);
+    const noun = filter.type === 'fic' ? ['fanfic', 'fanfics'] : ['book', 'books'];
+    $('#caseHead').innerHTML = `<b>${done.length}</b>${plural(done.length, ...noun)} finished`;
+    const box = $('#bookcase');
+    if (!done.length) {
+      box.innerHTML = `<div class="case-row"></div><div class="case-plank"></div><p class="case-empty">Finished ${noun[1]} will stand here</p>`;
+      return;
+    }
+    const W = Math.max(box.clientWidth - 24, 200), GAP = 3;
+    const rows = []; let row = [], used = 0;
+    for (const i of done) {
+      const L = spineLook(i);
+      if (row.length && used + L.w > W) { rows.push(row); row = []; used = 0; }
+      row.push([i, L]); used += L.w + GAP;
+    }
+    rows.push(row);
+    box.innerHTML = rows.map(r => `<div class="case-row">${r.map(([i, L]) =>
+      `<button class="spine ${i.type}${L.w < 22 ? ' thin' : ''}" data-id="${esc(i.id)}" aria-label="${esc(i.title)}"
+        style="--w:${L.w}px;--h:${L.h}px;--g1:${L.g1};--g2:${L.g2};--g3:${L.g3}"><span>${esc(i.title)}</span></button>`).join('')}</div>
+      <div class="case-plank"></div>`).join('');
+  }
+
+  function renderShelf() {
+    $('#cntBook').textContent = items.filter(i => i.type === 'book').length;
+    $('#cntFic').textContent = items.filter(i => i.type === 'fic').length;
+    document.querySelectorAll('#kindSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === filter.type));
+    $('#caseBtn').classList.toggle('on', caseView);
+    $('#listMode').hidden = caseView;
+    $('#caseMode').hidden = !caseView;
+    if (caseView) { if (view === 'shelf') renderBookcase(); return; }
     renderStrip();
     const shown = items.filter(matches).sort((a, b) =>
       (filter.status === 'all' ? ORDER[a.status] - ORDER[b.status] : 0) || (b.updated - a.updated));
     $('#list').innerHTML = shown.map(itemHTML).join('');
     const empty = $('#empty');
     empty.hidden = !!shown.length;
-    empty.innerHTML = items.length
+    const noun = filter.type === 'fic' ? 'fanfic' : 'book';
+    empty.innerHTML = items.some(i => i.type === filter.type)
       ? `<b>Nothing found</b>Try another word or filter`
-      : `<b>Your shelf is empty</b>Add a book or fic you're reading<br><button class="pill-btn" id="emptyAdd">Add your first</button>`;
+      : `<b>No ${noun}s yet</b>Add a ${noun} you're reading<br><button class="pill-btn" id="emptyAdd">Add a ${noun}</button>`;
+  }
+
+  function renderList() {
+    renderBento();
+    renderReading();
+    renderShelf();
   }
 
   let firstShow = true;
-  function showList() {
+  function go(v) {
+    view = v;
     editing = null;
     $('#formView').hidden = true;
-    $('#listView').hidden = false;
+    $('#listView').hidden = v !== 'home';
+    $('#shelfView').hidden = v !== 'shelf';
     $('#dock').hidden = false;
+    document.querySelectorAll('#dock [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v));
     setBack(null);
     setMain(null, null);
     renderList();
-    if (firstShow) { $('#bento').classList.add('enter'); firstShow = false; } else $('#bento').classList.remove('enter');
+    if (v === 'home' && firstShow) { $('#bento').classList.add('enter'); firstShow = false; } else $('#bento').classList.remove('enter');
     window.scrollTo(0, 0);
   }
+  const showList = () => go(view);
 
-  function setType(v) {
-    filter.type = v;
-    document.querySelectorAll('#dock button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    $('#shelfTitle').textContent = { all: 'Shelf', book: 'Books', fic: 'Fanfics' }[v];
-    renderList();
-  }
   $('#dock').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     haptic.tap();
     if (b.id === 'addBtn') return showForm(null);
-    if (b.id === 'dockSearch') {
-      if ($('#searchBar').hidden) $('#searchBtn').click(); else $('#q').focus();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    setType(b.dataset.v);
-    $('.sec-head').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    go(b.dataset.nav);
   });
+  $('#toShelf').addEventListener('click', () => { haptic.tap(); filter.status = 'all'; go('shelf'); });
+  $('#kindSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    haptic.tap(); filter.type = b.dataset.v; renderShelf();
+  });
+  $('#caseBtn').addEventListener('click', () => { haptic.tap(); caseView = !caseView; renderShelf(); });
   $('#strip').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
-    haptic.tap(); filter.status = b.dataset.v; renderList();
+    haptic.tap(); filter.status = b.dataset.v; renderShelf();
   });
   $('#searchBtn').addEventListener('click', () => {
     const bar = $('#searchBar'), open = bar.hidden;
     bar.hidden = !open; $('#searchBtn').classList.toggle('on', open);
     if (open) $('#q').focus();
-    else { $('#q').value = ''; filter.q = ''; renderList(); }
+    else { $('#q').value = ''; filter.q = ''; renderShelf(); }
   });
-  $('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); renderList(); });
+  $('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); renderShelf(); });
 
   document.addEventListener('click', e => {
     if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
-    const el = e.target.closest('#listView [data-id]');
+    const el = e.target.closest('#listView [data-id], #shelfView [data-id]');
     if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
   });
 
@@ -911,6 +1024,7 @@
     $('#deleteBtn').hidden = !item;
 
     $('#listView').hidden = true;
+    $('#shelfView').hidden = true;
     $('#dock').hidden = true;
     $('#formView').hidden = false;
     syncForm();
