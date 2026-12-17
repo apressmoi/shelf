@@ -49,7 +49,7 @@
   }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
-  input, textarea { font: inherit; color: var(--ink); }
+  input, textarea { font: inherit; color: var(--ink); caret-color: #121214; }
   :focus-visible { outline: 2px solid var(--seg); outline-offset: 2px; }
   ::placeholder { color: var(--muted); opacity: .8; }
 
@@ -196,11 +196,15 @@
 
   .items { display: flex; flex-direction: column; gap: 10px; }
   .item {
-    display: grid; grid-template-columns: 1fr 104px; gap: 6px 14px; align-items: start;
+    display: grid; grid-template-columns: 92px 1fr; gap: 6px 14px; align-items: start;
     background: var(--card); border-radius: 26px; padding: 18px; text-align: left; width: 100%;
     transition: transform .12s;
   }
   .item:active { transform: scale(.985); }
+  /* cover sits before the text */
+  .item .cover { order: -1; width: 92px; height: 92px; }
+  .item .cover .tile { left: 18px; top: 18px; }
+  .item .cover::before { left: 24px; top: 16px; }
   .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
   .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .badge.reading { color: #2D7CF6; } .badge.done { color: #3FB950; } .badge.want { color: #A78BFA; } .badge.dropped { color: #E5484D; }
@@ -279,6 +283,7 @@
   .pills button { height: 36px; padding: 0 15px; border-radius: 18px; background: var(--tray); font-size: 14.5px; font-weight: 500; }
   .pills button.on { background: var(--pill); color: var(--on-pill); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .two.one { grid-template-columns: 1fr; }
   .num { background: var(--tray); border-radius: 14px; padding: 8px 12px; }
   .num small { display: block; font-size: 12px; color: var(--muted); }
   .num input { font-size: 20px; font-weight: 600; }
@@ -447,8 +452,11 @@
         </div>
       </div>
       <div class="field" id="progField">
-        <span class="lbl" id="progLabel">Progress</span>
-        <div class="two">
+        <span class="lbl" id="progLabel">Progress in</span>
+        <div class="pills" id="fUnit" style="margin-bottom:10px">
+          <button data-v="pages">Pages</button><button data-v="chapters">Chapters</button><button data-v="loc">Locations</button><button data-v="percent">Percent</button>
+        </div>
+        <div class="two" id="progTwo">
           <label class="num"><small id="progCurLbl">Chapters read</small><input id="fCur" type="number" inputmode="numeric" min="0" max="99999" placeholder="0"></label>
           <label class="num"><small id="progTotLbl">Total chapters</small><input id="fTot" type="number" inputmode="numeric" min="0" max="99999" placeholder="—"></label>
         </div>
@@ -646,7 +654,16 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const plural = (n, one, many) => n === 1 ? one : many;
-  const unitWords = i => i.type === 'fic' ? ['chapter', 'chapters'] : ['page', 'pages'];
+  // Progress can be counted in pages, chapters, Kindle locations or percent
+  const unitOf = i => i.punit || (i.type === 'fic' ? 'chapters' : 'pages');
+  const UNITS = { pages: ['page', 'pages'], chapters: ['chapter', 'chapters'], loc: ['location', 'locations'], percent: ['%', '%'] };
+  const unitWords = i => UNITS[unitOf(i)];
+  // returns { cur, tot } with percent normalised to 0..100
+  function progOf(i) {
+    if (unitOf(i) === 'percent') return { cur: Math.min(+i.pcur || 0, 100), tot: +i.pcur > 0 ? 100 : 0 };
+    const tot = +i.ptotal || 0;
+    return { cur: Math.min(+i.pcur || 0, tot), tot };
+  }
 
   // Pastel cover gradients: [from, to, icon colour]
   const COVERS = [
@@ -665,12 +682,13 @@
       ${letter ? `<span class="letter">${esc(letter)}</span>` : ''}</div>`;
   }
   function progHTML(i) {
-    const tot = +i.ptotal || 0, cur = Math.min(+i.pcur || 0, tot);
+    const { cur, tot } = progOf(i);
     if (!tot) return '';
     const N = 22, filled = Math.round(cur / tot * N);
     const left = tot - cur;
     const [one, many] = unitWords(i);
-    const text = left <= 0 ? 'all done' : `${left} ${plural(left, one, many)} left`;
+    const text = left <= 0 ? 'all done'
+      : unitOf(i) === 'percent' ? `${left}% left` : `${left} ${plural(left, one, many)} left`;
     return `<div class="prog"><div class="bars">${Array.from({ length: N }, (_, k) =>
       `<i class="${k < filled ? 'f' : ''}" style="${k < filled ? `opacity:${(.35 + .65 * (k + 1) / Math.max(filled, 1)).toFixed(2)}` : ''}"></i>`).join('')}</div><span>${text}</span></div>`;
   }
@@ -693,8 +711,9 @@
     const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
     $('#minis').innerHTML = reading.length
       ? reading.slice(0, 3).map(i => {
-          const tot = +i.ptotal || 0;
-          const sub = tot ? `${Math.min(+i.pcur || 0, tot)} of ${tot} ${unitWords(i)[1]}` : (i.type === 'fic' ? (i.fandom || i.author || 'fanfic') : (i.author || 'book'));
+          const { cur, tot } = progOf(i);
+          const sub = !tot ? (i.type === 'fic' ? (i.fandom || i.author || 'fanfic') : (i.author || 'book'))
+            : unitOf(i) === 'percent' ? `${cur}% read` : `${cur} of ${tot} ${unitWords(i)[1]}`;
           return `<button class="mini ${i.type}" data-id="${esc(i.id)}"><div><b>${esc(i.title)}</b><span>${esc(sub)}</span></div></button>`;
         }).join('')
       : `<button class="mini" id="miniAdd"><div><b>Nothing yet</b><span>Tap to add one</span></div></button>`;
@@ -860,9 +879,15 @@
     $('#ratingField').hidden = editing.status === 'want';
     $('#dateField').hidden = editing.status !== 'done';
     $('#progField').hidden = editing.status !== 'reading';
+    const unit = unitOf(editing), isPct = unit === 'percent';
+    pick($('#fUnit'), unit);
     const w = unitWords(editing)[1];
-    $('#progCurLbl').textContent = `${w.charAt(0).toUpperCase() + w.slice(1)} read`;
+    $('#progCurLbl').textContent = isPct ? 'Percent read' : `${w.charAt(0).toUpperCase() + w.slice(1)} read`;
     $('#progTotLbl').textContent = `Total ${w}`;
+    F.tot.closest('.num').hidden = isPct;
+    $('#progTwo').classList.toggle('one', isPct);
+    F.cur.max = isPct ? 100 : 99999;
+    F.cur.placeholder = isPct ? '0–100' : '0';
     $('#progPreview').innerHTML = progHTML({ ...editing, pcur: F.cur.value, ptotal: F.tot.value });
     $('#openLink').hidden = !F.link.value.trim();
     $('#notesCount').textContent = F.notes.value.length > 1200 ? `${F.notes.value.length} / 1500` : '';
@@ -905,6 +930,7 @@
     });
   }
   bindPick($('#fType'), v => { editing.type = v; syncForm(); });
+  bindPick($('#fUnit'), v => { editing.punit = v; syncForm(); });
   bindPick($('#fStatus'), v => {
     editing.status = v;
     if (v === 'done' && !F.date.value) F.date.value = today();
@@ -933,8 +959,9 @@
       status: editing.status,
       rating: editing.status === 'want' ? 0 : (editing.rating || 0),
       finished: editing.status === 'done' ? F.date.value : '',
-      pcur: num(F.cur),
-      ptotal: num(F.tot),
+      punit: unitOf(editing),
+      pcur: unitOf(editing) === 'percent' ? Math.min(num(F.cur), 100) : num(F.cur),
+      ptotal: unitOf(editing) === 'percent' ? 100 : num(F.tot),
       tags: F.tags.value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 15),
       notes: F.notes.value.trim(),
       created: editing.created || now,
