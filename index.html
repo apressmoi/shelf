@@ -212,7 +212,12 @@
   .item-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
   .item-meta + .item-meta { margin-top: 1px; }
   .item-foot { margin-top: 10px; }
-  .item-stars { color: var(--star); font-size: 15px; letter-spacing: 2px; }
+  /* first lines of the notes on finished cards */
+  .item-note { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid var(--line); font-size: 14.5px; line-height: 1.4;
+    color: #55555C; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item { position: relative; }
+  .item-stars { position: absolute; top: 14px; right: 18px; color: var(--star); font-size: 15px; letter-spacing: 2px; line-height: 1.2; }
+  .item:has(.item-stars) .badge { padding-right: 96px; }
   .item-tags { font-size: 13.5px; color: var(--muted); }
 
   /* segmented progress */
@@ -709,6 +714,7 @@
     return m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
   };
   const UNIT_EN = { pages: ['page', 'pages'], chapters: ['chapter', 'chapters'], loc: ['location', 'locations'] };
+  const UNIT_BE = { pages: ['старонка', 'старонкі', 'старонак'], chapters: ['раздзел', 'раздзелы', 'раздзелаў'], loc: ['лакацыя', 'лакацыі', 'лакацый'] };
   const UNIT_UK = { pages: ['сторінка', 'сторінки', 'сторінок'], chapters: ['розділ', 'розділи', 'розділів'], loc: ['локація', 'локації', 'локацій'] };
   const I18N = {
     en: {
@@ -750,6 +756,8 @@
       home: 'Home', language: 'Language',
     },
     uk: {
+      months: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
+      weekdays: ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'],
       locale: 'uk-UA', title: 'Моя полиця', loading: 'Відкриваю полицю…', myShelf: 'Моя полиця',
       hi: n => `Привіт, ${n}`, hiThere: 'Привіт!',
       tipTitle: 'Додати на головний екран', tipSub: 'Відкривай полицю одним дотиком', add: 'Додати', hide: 'Сховати', addedHome: 'Додано на головний екран',
@@ -787,18 +795,60 @@
       removed: 'Прибрано з полиці', errRemove: 'Не вдалося прибрати: ', errLoad: 'Не вдалося завантажити полицю: ',
       home: 'Головна', language: 'Мова',
     },
+    be: {
+      months: ['студзеня', 'лютага', 'сакавіка', 'красавіка', 'мая', 'чэрвеня', 'ліпеня', 'жніўня', 'верасня', 'кастрычніка', 'лістапада', 'снежня'],
+      weekdays: ['нядзеля', 'панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота'],
+      locale: 'be-BY', title: 'Мая паліца', loading: 'Адкрываю паліцу…', myShelf: 'Мая паліца',
+      hi: n => `Прывітанне, ${n}`, hiThere: 'Прывітанне!',
+      tipTitle: 'Дадаць на галоўны экран', tipSub: 'Адкрывай паліцу адным дотыкам', add: 'Дадаць', hide: 'Схаваць', addedHome: 'Дададзена на галоўны экран',
+      readingNowLow: 'чытаю зараз', readingNow: 'Чытаю зараз', allBooks: 'Усе кнігі ›',
+      nothingYet: 'Пакуль нічога', tapToAdd: 'Націсні, каб дадаць',
+      nextQ: 'Што чытаць далей?', wantEmpty: 'Спіс «хачу» пусты', pickOne: 'Выбраць', addOne: 'Дадаць', howAbout: 'Як наконт гэтай?',
+      goalTitle: 'Мэта на год', goalOf: y => `мэта на ${y}`, goalQ: 'Колькі гісторый хочаш прачытаць?', fewer: 'Менш', more: 'Больш',
+      saveGoal: 'Захаваць мэту', goalSaved: 'Мэта захавана', errGoal: 'Не ўдалося захаваць мэту: ',
+      shelf: 'Паліца', search: 'Пошук', caseView: 'Выгляд паліцы', searchPh: 'Назва, аўтар, фандом, метка',
+      books: 'Кнігі', fanfics: 'Фанфікі', book: 'Кніга', fanfic: 'Фанфік', bookLow: 'кніга', ficLow: 'фанфік',
+      tab_all: 'Усе', tab_reading: 'Чытаю', tab_want: 'Хачу', tab_done: 'Прачытана', tab_dropped: 'Кінута',
+      st_reading: 'Чытаю', st_want: 'Хачу прачытаць', st_done: 'Прачытана', st_dropped: 'Кінута',
+      Sz_drabble: 'Драбл', Sz_oneshot: 'Міні', Sz_midi: 'Мідзі', Sz_long: 'Максі',
+      sz_drabble: 'драбл', sz_oneshot: 'міні', sz_midi: 'мідзі', sz_long: 'максі',
+      U_pages: 'Старонкі', U_chapters: 'Раздзелы', U_loc: 'Лакацыі', U_percent: 'Працэнты',
+      left: (n, u) => `яшчэ ${n} ${plUk(n, ...UNIT_BE[u])}`, pctLeft: n => `яшчэ ${n}%`, allDone: 'дачытана',
+      ofTotal: (c, tt, u) => `${c} з ${tt} ${UNIT_BE[u][2]}`, pctRead: n => `прачытана ${n}%`,
+      curLbl: u => u === 'percent' ? 'Прачытана, %' : `Прачытана ${UNIT_BE[u][2]}`,
+      totLbl: u => `Усяго ${UNIT_BE[u === 'percent' ? 'pages' : u][2]}`,
+      finishedHead: (n, ty) => `<b>${n}</b>${ty === 'fic' ? plUk(n, 'фанфік', 'фанфікі', 'фанфікаў') : plUk(n, 'кніга', 'кнігі', 'кніг')} прачытана`,
+      caseEmpty: ty => `Тут будуць стаяць прачытаныя ${ty === 'fic' ? 'фанфікі' : 'кнігі'}`,
+      nothingFound: '<b>Нічога не знойдзена</b>Паспрабуй іншае слова або фільтр',
+      noneYet: ty => ty === 'fic'
+        ? '<b>Пакуль няма фанфікаў</b>Дадай фанфік, які чытаеш<br><button class="pill-btn" id="emptyAdd">Дадаць фанфік</button>'
+        : '<b>Пакуль няма кніг</b>Дадай кнігу, якую чытаеш<br><button class="pill-btn" id="emptyAdd">Дадаць кнігу</button>',
+      back: 'Назад', titlePh: 'Назва', bookTitle: 'Назва кнігі', ficTitle: 'Назва фанфіка',
+      author: 'Аўтар', authorPh: 'Імя або нікнэйм', fandom: 'Фандом', fandomPh: 'Напр., Гары Потэр',
+      pairing: 'Пэйрынг або персанажы', pairingPh: 'Напр., Драко/Герміёна', length: 'Памер',
+      link: 'Спасылка', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Адкрыць фанфік',
+      status: 'Статус', progressIn: 'Прагрэс у', rating: 'Ацэнка', dateFinished: 'Дата прачытання',
+      tags: 'Меткі праз коску', tagsPh: 'ангст, перачытаць, хэпі-энд', notes: 'Нататкі', notesPh: 'Уражанні, любімыя цытаты',
+      remove: 'Прыбраць з паліцы', save: 'Захаваць', addToShelf: 'Дадаць на паліцу', needTitle: 'Спачатку напішы назву',
+      tooLong: 'Запіс задоўгі. Скараці нататкі і паспрабуй яшчэ раз.', added: 'Дададзена на паліцу', saved: 'Захавана',
+      errSave: 'Не ўдалося захаваць: ', confirmRemove: x => `Прыбраць «${x}» з паліцы? Гэта нельга адмяніць.`,
+      removed: 'Прыбрана з паліцы', errRemove: 'Не ўдалося прыбраць: ', errLoad: 'Не ўдалося загрузіць паліцу: ',
+      home: 'Галоўная', language: 'Мова',
+    },
   };
   let lang = 'en';
+  const LANGS = ['en', 'uk', 'be'];
+  const LANG_LABEL = { en: 'EN', uk: 'UA', be: 'BY' };
   const t = (k, ...a) => { const v = I18N[lang][k] ?? I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
 
   // Static text in the page carries data-i18n / data-i18n-ph / data-i18n-aria
   function applyLang() {
-    root.lang = lang === 'uk' ? 'uk' : 'en';
+    root.lang = lang;
     document.title = t('title');
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
-    $('#langBtn').textContent = lang === 'uk' ? 'UA' : 'EN';
+    $('#langBtn').textContent = LANG_LABEL[lang];
     $('#langBtn').setAttribute('aria-label', t('language'));
   }
 
@@ -845,10 +895,12 @@
   function renderBento() {
     const d = new Date();
     // Ukrainian: big day number with the full month underneath ("17 / грудня")
-    $('#todayDate').innerHTML = lang === 'uk'
-      ? `${d.getDate()}<small class="mon">${esc(d.toLocaleString('uk-UA', { day: 'numeric', month: 'long' }).replace(/^\d+\s*/, ''))}</small>`
+    // Month and weekday names are spelled out per language: some webviews lack Belarusian date data
+    const MONTHS = I18N[lang].months, WEEKDAYS = I18N[lang].weekdays;
+    $('#todayDate').innerHTML = lang !== 'en'
+      ? `${d.getDate()}<small class="mon">${esc(MONTHS ? MONTHS[d.getMonth()] : d.toLocaleString(t('locale'), { day: 'numeric', month: 'long' }).replace(/^\d+\s*/, ''))}</small>`
       : `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
-    const wd = d.toLocaleString(t('locale'), { weekday: 'long' });
+    const wd = WEEKDAYS ? WEEKDAYS[d.getDay()] : d.toLocaleString(t('locale'), { weekday: 'long' });
     $('#todayWeekday').textContent = wd.charAt(0).toUpperCase() + wd.slice(1);
 
     const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
@@ -899,14 +951,17 @@
     const metaB = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') : '';
     let foot = '';
     if (i.status === 'reading') foot = progHTML(i);
-    else if (i.rating) foot = `<span class="item-stars">${'★'.repeat(i.rating)}</span>`;
+    // rating sits in the top-right corner, next to the status
+    const stars = i.rating ? `<span class="item-stars" aria-label="${i.rating}/5">${'★'.repeat(i.rating)}</span>` : '';
     if (!foot && (i.tags || []).length) foot = `<span class="item-tags">${i.tags.slice(0, 4).map(t => '#' + esc(t)).join(' ')}</span>`;
     return `<button class="item" data-id="${esc(i.id)}">
+      ${stars}
       <div>
         <span class="badge ${i.status}">${t('st_' + i.status)}${sub.length ? ` <em>• ${esc(sub.join(' • '))}</em>` : ''}</span>
         <div class="item-title">${esc(i.title)}</div>
         ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
         ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
+        ${i.status === 'done' && (i.notes || '').trim() ? `<p class="item-note">${esc(i.notes.trim())}</p>` : ''}
       </div>
       ${foot ? `<div class="item-foot">${foot}</div>` : ''}
     </button>`;
@@ -1263,7 +1318,7 @@
 
   // ---------------- Language switch ----------------
   $('#langBtn').addEventListener('click', () => {
-    lang = lang === 'uk' ? 'en' : 'uk';
+    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
     haptic.tap();
     applyLang(); renderTop(); renderList();
     store.setLang(lang).catch(() => {});
@@ -1272,7 +1327,8 @@
   // ---------------- Start ----------------
   // Language: saved choice, else Ukrainian if Telegram is set to Ukrainian, else English
   const tgLang = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
-  lang = localStorage.getItem('shelf_lang') || (tgLang === 'uk' ? 'uk' : 'en');
+  const savedLocal = localStorage.getItem('shelf_lang');
+  lang = I18N[savedLocal] ? savedLocal : (I18N[tgLang] ? tgLang : 'en');
   applyLang();
   renderTop();
   initHomeTip();
