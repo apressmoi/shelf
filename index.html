@@ -348,6 +348,17 @@
   .stepper .round { background: var(--card); box-shadow: none; font-size: 24px; width: 54px; height: 54px; }
   .stepper b { font-size: 56px; font-weight: 600; letter-spacing: -.03em; min-width: 100px; font-variant-numeric: tabular-nums; }
   .sheet .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
+  .want-sheet { display: flex; flex-direction: column; max-height: 82vh; }
+  .want-list { margin: 14px -8px 16px; overflow-y: auto; text-align: left; -webkit-overflow-scrolling: touch; }
+  .want-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  .want-row:last-child { border-bottom: 0; }
+  .want-row .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3FB950; }
+  .want-row .dot.fic { background: #E879C9; }
+  .want-row .wt { flex: 1; min-width: 0; }
+  .want-row .wt b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .want-row .wt span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .want-row .chev { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
+  .want-empty { margin: 18px 8px; color: var(--muted); font-size: 15px; text-align: center; }
   @media (prefers-reduced-motion: no-preference) {
     .scrim:not([hidden]) .sheet { animation: up .28s cubic-bezier(.2,.9,.3,1); }
     @keyframes up { from { transform: translateY(100%); } }
@@ -573,6 +584,16 @@
   </div>
 </div>
 
+<!-- want-to-read list, opened from "Pick one" on Home -->
+<div class="scrim" id="wantSheet" hidden>
+  <div class="sheet want-sheet" role="dialog" aria-labelledby="wantTitle">
+    <h3 id="wantTitle" data-i18n="st_want">Want to read</h3>
+    <p id="wantCount"></p>
+    <div class="want-list" id="wantList"></div>
+    <button class="pill-btn" id="wantMore">Add more</button>
+  </div>
+</div>
+
 <button class="fallback-main" id="fbMain" hidden></button>
 <div class="toast" id="toast"></div>
 
@@ -755,6 +776,8 @@
       errSave: 'Couldn\'t save: ', confirmRemove: x => `Remove “${x}” from your shelf? This can't be undone.`,
       removed: 'Removed from shelf', errRemove: 'Couldn\'t remove: ', errLoad: 'Couldn\'t load your shelf: ',
       home: 'Home', language: 'Language',
+      addMore: 'Add more', wantCountN: n => `${n} ${pl(n, 'story', 'stories')}`,
+      wantEmptyHint: 'Nothing here yet. Add books and fanfics you want to read.',
     },
     uk: {
       months: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
@@ -795,6 +818,8 @@
       errSave: 'Не вдалося зберегти: ', confirmRemove: x => `Прибрати «${x}» з полиці? Це не можна скасувати.`,
       removed: 'Прибрано з полиці', errRemove: 'Не вдалося прибрати: ', errLoad: 'Не вдалося завантажити полицю: ',
       home: 'Головна', language: 'Мова',
+      addMore: 'Додати ще', wantCountN: n => `${n} ${plUk(n, 'історія', 'історії', 'історій')}`,
+      wantEmptyHint: 'Тут поки порожньо. Додай книги й фанфіки, які хочеш прочитати.',
     },
     be: {
       months: ['студзеня', 'лютага', 'сакавіка', 'красавіка', 'мая', 'чэрвеня', 'ліпеня', 'жніўня', 'верасня', 'кастрычніка', 'лістапада', 'снежня'],
@@ -835,6 +860,8 @@
       errSave: 'Не ўдалося захаваць: ', confirmRemove: x => `Прыбраць «${x}» з паліцы? Гэта нельга адмяніць.`,
       removed: 'Прыбрана з паліцы', errRemove: 'Не ўдалося прыбраць: ', errLoad: 'Не ўдалося загрузіць паліцу: ',
       home: 'Галоўная', language: 'Мова',
+      addMore: 'Дадаць яшчэ', wantCountN: n => `${n} ${plUk(n, 'гісторыя', 'гісторыі', 'гісторый')}`,
+      wantEmptyHint: 'Тут пакуль пуста. Дадай кнігі і фанфікі, якія хочаш прачытаць.',
     },
   };
   let lang = 'en';
@@ -1080,14 +1107,31 @@
     if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
   });
 
-  $('#nextBtn').addEventListener('click', () => {
-    const want = items.filter(i => i.status === 'want');
-    if (!want.length) return showForm(null, { status: 'want' });
-    const pickOne = want[Math.floor(Math.random() * want.length)];
-    haptic.ok();
-    toast(t('howAbout'));
-    showForm(pickOne);
+  // "Pick one": the want-to-read list in a sheet, with "Add more"
+  const wantSheet = $('#wantSheet');
+  function openWant() {
+    const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
+    $('#wantCount').textContent = want.length ? t('wantCountN', want.length) : '';
+    $('#wantList').innerHTML = want.length
+      ? want.map(i => {
+          const sub = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') || i.author : i.author;
+          return `<button class="want-row" data-want="${esc(i.id)}"><i class="dot ${i.type}"></i>
+            <span class="wt"><b>${esc(i.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><span class="chev">›</span></button>`;
+        }).join('')
+      : `<p class="want-empty">${t('wantEmptyHint')}</p>`;
+    $('#wantMore').textContent = want.length ? t('addMore') : t('addOne');
+    wantSheet.hidden = false;
+    setBack(closeWant);
+    haptic.tap();
+  }
+  function closeWant() { wantSheet.hidden = true; setBack(null); }
+  $('#nextBtn').addEventListener('click', openWant);
+  wantSheet.addEventListener('click', e => {
+    if (e.target === wantSheet) return closeWant();
+    const row = e.target.closest('[data-want]');
+    if (row) { closeWant(); haptic.tap(); showForm(items.find(i => i.id === row.dataset.want)); }
   });
+  $('#wantMore').addEventListener('click', () => { closeWant(); showForm(null, { status: 'want', type: 'book' }); });
 
   // goal sheet
   let draftGoal = 20;
