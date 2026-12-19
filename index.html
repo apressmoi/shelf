@@ -349,15 +349,7 @@
   .stepper b { font-size: 56px; font-weight: 600; letter-spacing: -.03em; min-width: 100px; font-variant-numeric: tabular-nums; }
   .sheet .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
   .want-sheet { display: flex; flex-direction: column; max-height: 82vh; }
-  .want-list { margin: 14px -8px 16px; overflow-y: auto; text-align: left; -webkit-overflow-scrolling: touch; }
-  .want-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-  .want-row:last-child { border-bottom: 0; }
-  .want-row .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3FB950; }
-  .want-row .dot.fic { background: #E879C9; }
-  .want-row .wt { flex: 1; min-width: 0; }
-  .want-row .wt b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .want-row .wt span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .want-row .chev { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
+  .want-list { margin: 14px -6px 16px; padding: 0 2px; overflow-y: auto; text-align: left; -webkit-overflow-scrolling: touch; }
   .want-empty { margin: 18px 8px; color: var(--muted); font-size: 15px; text-align: center; }
   @media (prefers-reduced-motion: no-preference) {
     .scrim:not([hidden]) .sheet { animation: up .28s cubic-bezier(.2,.9,.3,1); }
@@ -589,7 +581,7 @@
   <div class="sheet want-sheet" role="dialog" aria-labelledby="wantTitle">
     <h3 id="wantTitle" data-i18n="st_want">Want to read</h3>
     <p id="wantCount"></p>
-    <div class="want-list" id="wantList"></div>
+    <div class="want-list items" id="wantList"></div>
     <button class="pill-btn" id="wantMore">Add more</button>
   </div>
 </div>
@@ -1113,11 +1105,7 @@
     const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
     $('#wantCount').textContent = want.length ? t('wantCountN', want.length) : '';
     $('#wantList').innerHTML = want.length
-      ? want.map(i => {
-          const sub = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') || i.author : i.author;
-          return `<button class="want-row" data-want="${esc(i.id)}"><i class="dot ${i.type}"></i>
-            <span class="wt"><b>${esc(i.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><span class="chev">›</span></button>`;
-        }).join('')
+      ? want.map(itemHTML).join('')   // same cards as on the shelf
       : `<p class="want-empty">${t('wantEmptyHint')}</p>`;
     $('#wantMore').textContent = want.length ? t('addMore') : t('addOne');
     wantSheet.hidden = false;
@@ -1128,8 +1116,8 @@
   $('#nextBtn').addEventListener('click', openWant);
   wantSheet.addEventListener('click', e => {
     if (e.target === wantSheet) return closeWant();
-    const row = e.target.closest('[data-want]');
-    if (row) { closeWant(); haptic.tap(); showForm(items.find(i => i.id === row.dataset.want)); }
+    const row = e.target.closest('[data-id]');
+    if (row) { closeWant(); haptic.tap(); showForm(items.find(i => i.id === row.dataset.id)); }
   });
   $('#wantMore').addEventListener('click', () => { closeWant(); showForm(null, { status: 'want', type: 'book' }); });
 
