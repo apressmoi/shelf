@@ -113,10 +113,11 @@
   .minis { display: flex; flex-direction: column; gap: 8px; margin: -6px -6px -6px 0;
     -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
   .mini {
-    display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px; text-align: left;
-    color: var(--ink); width: 100%;
+    display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px 10px 25px; text-align: left;
+    color: var(--ink); width: 100%; position: relative;
   }
-  .mini::before { content: ""; width: 2.5px; border-radius: 2px; background: #3FB950; flex: none; }
+  /* colour bar: absolutely placed so it shows in every webview (flex children of <button> can collapse in WebKit) */
+  .mini::before { content: ""; position: absolute; left: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: #3FB950; }
   .mini.fic::before { background: #E879C9; }
   .mini b { display: block; font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mini span { display: block; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
