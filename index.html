@@ -102,15 +102,13 @@
   .w { border-radius: 24px; padding: 18px; position: relative; overflow: hidden; text-align: left; }
 
   .w-today {
-    grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.55fr; gap: 10px; min-height: 196px;
+    grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; min-height: 196px;
     background: linear-gradient(160deg, var(--lime-a), var(--lime-b)); color: var(--lime-ink);
   }
-  .w-today .date { font-size: 38px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
-  .w-today .date .mon { display: block; font-size: 22px; letter-spacing: -.015em; margin-top: 4px; }
-  .w-today .weekday { font-size: 15px; color: var(--lime-soft); }
-  .w-today .left { display: flex; flex-direction: column; justify-content: space-between; }
+  .w-today .big { font-size: 40px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+  .w-today .left { display: flex; flex-direction: column; min-width: 0; }
   .w-today .left .label { font-size: 13px; color: var(--lime-soft); margin-top: 8px; }
-  .minis { display: flex; flex-direction: column; gap: 8px; margin: -6px -6px -6px 0;
+  .minis { display: flex; flex-direction: column; gap: 8px; margin: -6px -6px -6px 0; min-width: 0;
     -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
   .mini {
     display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px 10px 25px; text-align: left;
@@ -403,11 +401,8 @@
     <div class="bento" id="bento">
       <div class="w w-today">
         <div class="left">
-          <div>
-            <div class="date" id="todayDate"></div>
-            <div class="label" data-i18n="readingNowLow">reading now</div>
-          </div>
-          <div class="weekday" id="todayWeekday"></div>
+          <div class="big" id="readingCount">0</div>
+          <div class="label" data-i18n="readingNowLow">reading now</div>
         </div>
         <div class="minis" id="minis"></div>
       </div>
@@ -829,8 +824,6 @@
       wantEmptyHint: 'Nothing here yet. Add books and fanfics you want to read.',
     },
     uk: {
-      months: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
-      weekdays: ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'],
       locale: 'uk-UA', title: 'Моя полиця', loading: 'Відкриваю полицю…', myShelf: 'Моя полиця',
       hi: n => `Привіт, ${n}`, hiThere: 'Привіт!',
       tipTitle: 'Додати на головний екран', tipSub: 'Відкривай полицю одним дотиком', add: 'Додати', hide: 'Сховати', addedHome: 'Додано на головний екран',
@@ -873,8 +866,6 @@
       wantEmptyHint: 'Тут поки порожньо. Додай книги й фанфіки, які хочеш прочитати.',
     },
     be: {
-      months: ['студзеня', 'лютага', 'сакавіка', 'красавіка', 'мая', 'чэрвеня', 'ліпеня', 'жніўня', 'верасня', 'кастрычніка', 'лістапада', 'снежня'],
-      weekdays: ['нядзеля', 'панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота'],
       locale: 'be-BY', title: 'Мая паліца', loading: 'Адкрываю паліцу…', myShelf: 'Мая паліца',
       hi: n => `Прывітанне, ${n}`, hiThere: 'Прывітанне!',
       tipTitle: 'Дадаць на галоўны экран', tipSub: 'Адкрывай паліцу адным дотыкам', add: 'Дадаць', hide: 'Схаваць', addedHome: 'Дададзена на галоўны экран',
@@ -974,17 +965,8 @@
   }
 
   function renderBento() {
-    const d = new Date();
-    // Ukrainian: big day number with the full month underneath ("17 / грудня")
-    // Month and weekday names are spelled out per language: some webviews lack Belarusian date data
-    const MONTHS = I18N[lang].months, WEEKDAYS = I18N[lang].weekdays;
-    $('#todayDate').innerHTML = lang !== 'en'
-      ? `${d.getDate()}<small class="mon">${esc(MONTHS ? MONTHS[d.getMonth()] : d.toLocaleString(t('locale'), { day: 'numeric', month: 'long' }).replace(/^\d+\s*/, ''))}</small>`
-      : `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
-    const wd = WEEKDAYS ? WEEKDAYS[d.getDay()] : d.toLocaleString(t('locale'), { weekday: 'long' });
-    $('#todayWeekday').textContent = wd.charAt(0).toUpperCase() + wd.slice(1);
-
     const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
+    $('#readingCount').textContent = reading.length;
     $('#minis').innerHTML = reading.length
       ? reading.slice(0, 3).map(i => {
           const { cur, tot } = progOf(i);
@@ -998,7 +980,7 @@
     $('#nextText').textContent = want.length ? t('nextQ') : t('wantEmpty');
     $('#nextBtn').textContent = want.length ? t('pickOne') : t('addOne');
 
-    const year = String(d.getFullYear());
+    const year = String(new Date().getFullYear());
     const doneYear = items.filter(i => i.status === 'done' && (i.finished || '').startsWith(year)).length;
     $('#goalBig').innerHTML = `${doneYear}<small> / ${goal}</small>`;
     $('#goalLabel').textContent = t('goalOf', year);
