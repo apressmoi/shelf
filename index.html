@@ -235,7 +235,6 @@
   /* ---------- shelf screen ---------- */
   .page-head { display: flex; align-items: center; gap: 10px; padding: 2px 4px 14px; }
   .page-head h1 { flex: 1; margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -.025em; }
-  #yearView .page-head h1 { font-size: 27px; }
   /* year page: goal summary in the same blue as the Home tile */
   .year-goal { border-radius: 24px; padding: 18px; background: linear-gradient(200deg, var(--blue-a), var(--blue-b)); color: var(--blue-ink); }
   .year-goal .yg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -243,6 +242,9 @@
   .year-goal .big small { font-size: 22px; color: var(--blue-soft); font-weight: 500; letter-spacing: -.01em; }
   .year-goal .label { font-size: 15px; color: var(--blue-soft); margin-top: 6px; }
   .year-goal .pill-btn { flex: none; }
+  .year-goal.pink { background: linear-gradient(180deg, var(--pink-a), var(--pink-b)); color: var(--ink); }
+  .year-goal.pink .label { color: var(--muted); }
+  #wantView .page-head h1, #yearView .page-head h1 { font-size: 27px; }
   .yg-bar { height: 8px; margin-top: 16px; border-radius: 4px; background: rgba(255,255,255,.6); overflow: hidden; }
   .yg-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #1E63E9; transition: width .6s cubic-bezier(.2,.9,.3,1); }
   .link-pill { height: 34px; padding: 0 14px; border-radius: 17px; background: var(--card); font-size: 14px; font-weight: 500; }
@@ -358,8 +360,6 @@
   .stepper .round { background: var(--card); box-shadow: none; font-size: 24px; width: 54px; height: 54px; }
   .stepper b { font-size: 56px; font-weight: 600; letter-spacing: -.03em; min-width: 100px; font-variant-numeric: tabular-nums; }
   .sheet .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
-  .want-sheet { display: flex; flex-direction: column; max-height: 82vh; }
-  .want-list { margin: 14px -6px 16px; padding: 0 2px; overflow-y: auto; text-align: left; -webkit-overflow-scrolling: touch; }
   .want-empty { margin: 18px 8px; color: var(--muted); font-size: 15px; text-align: center; }
   @media (prefers-reduced-motion: no-preference) {
     .scrim:not([hidden]) .sheet { animation: up .28s cubic-bezier(.2,.9,.3,1); }
@@ -471,10 +471,37 @@
   </div>
 </section>
 
+<!-- ============ WANT TO READ ============ -->
+<section id="wantView" class="wrap" hidden>
+  <div class="page-head">
+    <button class="round page-back" data-back aria-label="Back" data-i18n-aria="back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <h1 data-i18n="st_want">Want to read</h1>
+  </div>
+
+  <div class="tray">
+    <div class="year-goal pink">
+      <div class="yg-top">
+        <div>
+          <div class="big" id="wantBig">0</div>
+          <div class="label" id="wantLabel"></div>
+        </div>
+        <button class="pill-btn" id="wantMore">Add more</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tray">
+    <div class="items" id="wantList"></div>
+    <p class="want-empty" id="wantEmpty" hidden data-i18n="wantEmptyHint"></p>
+  </div>
+</section>
+
 <!-- ============ READ THIS YEAR ============ -->
 <section id="yearView" class="wrap" hidden>
   <div class="page-head">
-    <button class="round" id="yearBack" aria-label="Back" data-i18n-aria="back">
+    <button class="round page-back" data-back aria-label="Back" data-i18n-aria="back">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <h1 id="yearTitle">Read in 2026</h1>
@@ -611,16 +638,6 @@
       <button class="round" id="goalPlus" aria-label="More" data-i18n-aria="more">+</button>
     </div>
     <button class="pill-btn" id="goalSave" data-i18n="saveGoal">Save goal</button>
-  </div>
-</div>
-
-<!-- want-to-read list, opened from "Pick one" on Home -->
-<div class="scrim" id="wantSheet" hidden>
-  <div class="sheet want-sheet" role="dialog" aria-labelledby="wantTitle">
-    <h3 id="wantTitle">Want to read</h3>
-    <p id="wantCount"></p>
-    <div class="want-list items" id="wantList"></div>
-    <button class="pill-btn" id="wantMore">Add more</button>
   </div>
 </div>
 
@@ -808,7 +825,7 @@
       home: 'Home', language: 'Language',
       readIn: y => `Read in ${y}`, goalOfN: (n, g) => `${n} of ${g}`, goalDone: 'Goal reached!', editGoal: 'Change goal',
       readEmpty: 'Books and fanfics you finish this year will appear here.',
-      addMore: 'Add more', wantCountN: n => `${n} ${pl(n, 'story', 'stories')}`,
+      addMore: 'Add more', wantLabel: n => `${pl(n, 'story', 'stories')} on the list`,
       wantEmptyHint: 'Nothing here yet. Add books and fanfics you want to read.',
     },
     uk: {
@@ -852,7 +869,7 @@
       home: 'Головна', language: 'Мова',
       readIn: y => `Прочитано у ${y}`, goalOfN: (n, g) => `${n} з ${g}`, goalDone: 'Ціль досягнуто!', editGoal: 'Змінити ціль',
       readEmpty: 'Тут зʼявляться книги й фанфіки, прочитані цього року.',
-      addMore: 'Додати ще', wantCountN: n => `${n} ${plUk(n, 'історія', 'історії', 'історій')}`,
+      addMore: 'Додати ще', wantLabel: n => `${plUk(n, 'історія', 'історії', 'історій')} у списку`,
       wantEmptyHint: 'Тут поки порожньо. Додай книги й фанфіки, які хочеш прочитати.',
     },
     be: {
@@ -896,7 +913,7 @@
       home: 'Галоўная', language: 'Мова',
       readIn: y => `Прачытана ў ${y}`, goalOfN: (n, g) => `${n} з ${g}`, goalDone: 'Мэта дасягнута!', editGoal: 'Змяніць мэту',
       readEmpty: 'Тут з’явяцца кнігі і фанфікі, прачытаныя ў гэтым годзе.',
-      addMore: 'Дадаць яшчэ', wantCountN: n => `${n} ${plUk(n, 'гісторыя', 'гісторыі', 'гісторый')}`,
+      addMore: 'Дадаць яшчэ', wantLabel: n => `${plUk(n, 'гісторыя', 'гісторыі', 'гісторый')} у спісе`,
       wantEmptyHint: 'Тут пакуль пуста. Дадай кнігі і фанфікі, якія хочаш прачытаць.',
     },
   };
@@ -1087,6 +1104,16 @@
     empty.innerHTML = items.some(i => i.type === filter.type) ? t('nothingFound') : t('noneYet', filter.type);
   }
 
+  // Want page: everything marked "want to read", newest first
+  function renderWant() {
+    const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
+    $('#wantBig').textContent = want.length;
+    $('#wantLabel').textContent = t('wantLabel', want.length);
+    $('#wantMore').textContent = want.length ? t('addMore') : t('addOne');
+    $('#wantList').innerHTML = want.map(itemHTML).join('');
+    $('#wantEmpty').hidden = want.length > 0;
+  }
+
   // Year page: everything finished this year, newest first
   function renderYear() {
     const year = String(new Date().getFullYear());
@@ -1101,6 +1128,7 @@
   }
 
   function renderList() {
+    renderWant();
     renderYear();
     renderBento();
     renderReading();
@@ -1115,9 +1143,10 @@
     $('#listView').hidden = v !== 'home';
     $('#shelfView').hidden = v !== 'shelf';
     $('#yearView').hidden = v !== 'year';
+    $('#wantView').hidden = v !== 'want';
     $('#dock').hidden = false;
     document.querySelectorAll('#dock [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v));
-    setBack(v === 'year' ? () => go('home') : null);
+    setBack(v === 'year' || v === 'want' ? () => go('home') : null);
     setMain(null, null);
     renderList();
     if (v === 'home' && firstShow) { $('#bento').classList.add('enter'); firstShow = false; } else $('#bento').classList.remove('enter');
@@ -1154,43 +1183,24 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
-    const el = e.target.closest('#listView [data-id], #shelfView [data-id], #yearView [data-id]');
+    const el = e.target.closest('#listView [data-id], #shelfView [data-id], #yearView [data-id], #wantView [data-id]');
     if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
   });
 
   // "Pick one": the want-to-read list in a sheet, with "Add more"
-  const wantSheet = $('#wantSheet');
-  // bottom sheet with shelf cards: { title, sub, list, empty, main (button label) }
-  function openListSheet({ title, sub, list, empty, main }) {
-    $('#wantTitle').textContent = title;
-    $('#wantCount').textContent = sub;
-    $('#wantList').innerHTML = list.length ? list.map(itemHTML).join('') : `<p class="want-empty">${empty}</p>`;
-    $('#wantMore').hidden = !main; $('#wantMore').textContent = main;
-    wantSheet.hidden = false;
-    setBack(closeWant);
-    haptic.tap();
-  }
-  function openWant() {
-    const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
-    openListSheet({ title: t('st_want'), sub: want.length ? t('wantCountN', want.length) : '', list: want,
-      empty: t('wantEmptyHint'), main: want.length ? t('addMore') : t('addOne') });
-  }
-  function closeWant() { wantSheet.hidden = true; setBack(null); }
-  $('#nextBtn').addEventListener('click', openWant);
-  wantSheet.addEventListener('click', e => {
-    if (e.target === wantSheet) return closeWant();
-    const row = e.target.closest('[data-id]');
-    if (row) { closeWant(); haptic.tap(); showForm(items.find(i => i.id === row.dataset.id)); }
-  });
-  $('#wantMore').addEventListener('click', () => { closeWant(); showForm(null, { status: 'want', type: 'book' }); });
+  // "Pick one" opens the want-to-read page
+  $('#nextBtn').addEventListener('click', () => { haptic.tap(); go('want'); });
+  $('#wantMore').addEventListener('click', () => { haptic.tap(); showForm(null, { status: 'want', type: 'book' }); });
 
   // goal sheet
   let draftGoal = 20;
   const sheet = $('#goalSheet');
   $('#goalBtn').addEventListener('click', () => { haptic.tap(); go('year'); });
-  $('#yearBack').addEventListener('click', () => go('home'));
-  // inside Telegram the header's own Back button is used, like in the form
-  if (inTG && ver('6.1')) $('#yearBack').hidden = true;
+  document.querySelectorAll('[data-back]').forEach(b => {
+    b.addEventListener('click', () => go('home'));
+    // inside Telegram the header's own Back button is used, like in the form
+    if (inTG && ver('6.1')) b.hidden = true;
+  });
   $('#yearEdit').addEventListener('click', () => { draftGoal = goal; $('#goalVal').textContent = draftGoal; sheet.hidden = false; haptic.tap(); });
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
   const step = d => { draftGoal = Math.max(1, Math.min(999, draftGoal + d)); $('#goalVal').textContent = draftGoal; haptic.tap(); };
@@ -1257,6 +1267,7 @@
     $('#listView').hidden = true;
     $('#shelfView').hidden = true;
     $('#yearView').hidden = true;
+    $('#wantView').hidden = true;
     $('#dock').hidden = true;
     $('#formView').hidden = false;
     syncForm();
