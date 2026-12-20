@@ -211,7 +211,7 @@
     background: rgba(18,18,20,.06); font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; white-space: nowrap; }
   .words-chip::after { content: "›"; color: var(--muted); font-size: 15px; line-height: 1; }
   .cmp-tip { position: fixed; z-index: 60; max-width: 270px; padding: 12px 14px; border-radius: 18px;
-    background: var(--pill); color: var(--on-pill); box-shadow: 0 10px 30px rgba(0,0,0,.18); text-align: left;
+    background: var(--pill); color: var(--on-pill); box-shadow: 0 10px 30px rgba(0,0,0,.18); text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none;
     animation: tipIn .18s cubic-bezier(.2,.9,.3,1); }
   .cmp-tip b { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
   .cmp-tip span { display: block; margin-top: 3px; font-size: 13px; opacity: .6; }
@@ -1228,13 +1228,14 @@
     return lang === 'en' ? t('cmp', shown, title) : t('cmp', shown, title, n);
   }
   const cmpTurn = {};   // which comparison each fic shows next
-  var tip = null;   // var: go() may run before this line
-  function hideTip() { if (tip) { tip.remove(); tip = null; } }
+  var tip = null, tipChip = null;   // var: go() may run before this line
+  function hideTip() { if (tip) { tip.remove(); tip = null; tipChip = null; } }
   function showTip(chip) {
     const words = +chip.dataset.words, id = chip.dataset.for;
     const list = comparisons(words);
     const k = (cmpTurn[id] = cmpTurn[id] == null ? 0 : cmpTurn[id] + 1) % list.length;
     hideTip();
+    tipChip = chip;
     tip = document.createElement('div');
     tip.className = 'cmp-tip';
     tip.setAttribute('role', 'status');
@@ -1254,6 +1255,8 @@
   document.addEventListener('click', e => {
     const chip = e.target.closest('.words-chip');
     if (chip) { e.preventDefault(); return showTip(chip); }
+    // tapping the tooltip itself shows the next book
+    if (tip && tipChip && e.target.closest('.cmp-tip')) return showTip(tipChip);
     if (tip) { hideTip(); return; }   // first tap outside only closes the tooltip
     if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
     const el = e.target.closest('#listView [data-id], #shelfView [data-id], #yearView [data-id], #wantView [data-id]');
