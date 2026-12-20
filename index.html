@@ -102,14 +102,14 @@
   .w { border-radius: 24px; padding: 18px; position: relative; overflow: hidden; text-align: left; }
 
   .w-today {
-    grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; min-height: 196px;
+    grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 14px; min-height: 0;
     background: linear-gradient(160deg, var(--lime-a), var(--lime-b)); color: var(--lime-ink);
   }
-  .w-today .big { font-size: 40px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
-  .w-today .left { display: flex; flex-direction: column; min-width: 0; }
-  .w-today .left .label { font-size: 13px; color: var(--lime-soft); margin-top: 8px; }
-  .minis { display: flex; flex-direction: column; gap: 8px; margin: -6px -6px -6px 0; min-width: 0;
-    -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  /* small heading inside the tile; the reading list gets the full width */
+  .w-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 0; font-size: 15px; font-weight: 500; }
+  .w-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: rgba(255,255,255,.65);
+    font-size: 13px; line-height: 22px; text-align: center; color: var(--lime-ink); }
+  .minis { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .mini {
     display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px 10px 25px; text-align: left;
     color: var(--ink); width: 100%; position: relative;
@@ -400,10 +400,7 @@
   <div class="tray">
     <div class="bento" id="bento">
       <div class="w w-today">
-        <div class="left">
-          <div class="big" id="readingCount">0</div>
-          <div class="label" data-i18n="readingNowLow">reading now</div>
-        </div>
+        <div class="w-head"><span data-i18n="readingNow">Reading now</span><span class="w-count" id="readingCount">0</span></div>
         <div class="minis" id="minis"></div>
       </div>
 
