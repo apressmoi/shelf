@@ -350,6 +350,8 @@
   .sheet .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
   .want-sheet { display: flex; flex-direction: column; max-height: 82vh; }
   .want-list { margin: 14px -6px 16px; padding: 0 2px; overflow-y: auto; text-align: left; -webkit-overflow-scrolling: touch; }
+  .ghost-btn { width: 100%; height: 48px; border-radius: 24px; background: var(--card); color: var(--ink); font-size: 15px; font-weight: 500; }
+  .pill-btn + .ghost-btn:not([hidden]) { margin-top: 8px; }
   .want-empty { margin: 18px 8px; color: var(--muted); font-size: 15px; text-align: center; }
   @media (prefers-reduced-motion: no-preference) {
     .scrim:not([hidden]) .sheet { animation: up .28s cubic-bezier(.2,.9,.3,1); }
@@ -579,10 +581,11 @@
 <!-- want-to-read list, opened from "Pick one" on Home -->
 <div class="scrim" id="wantSheet" hidden>
   <div class="sheet want-sheet" role="dialog" aria-labelledby="wantTitle">
-    <h3 id="wantTitle" data-i18n="st_want">Want to read</h3>
+    <h3 id="wantTitle">Want to read</h3>
     <p id="wantCount"></p>
     <div class="want-list items" id="wantList"></div>
     <button class="pill-btn" id="wantMore">Add more</button>
+    <button class="ghost-btn" id="sheetAlt" hidden></button>
   </div>
 </div>
 
@@ -768,6 +771,8 @@
       errSave: 'Couldn\'t save: ', confirmRemove: x => `Remove “${x}” from your shelf? This can't be undone.`,
       removed: 'Removed from shelf', errRemove: 'Couldn\'t remove: ', errLoad: 'Couldn\'t load your shelf: ',
       home: 'Home', language: 'Language',
+      readIn: y => `Read in ${y}`, goalOfN: (n, g) => `${n} of ${g}`, goalDone: 'Goal reached!', editGoal: 'Change goal',
+      readEmpty: 'Books and fanfics you finish this year will appear here.',
       addMore: 'Add more', wantCountN: n => `${n} ${pl(n, 'story', 'stories')}`,
       wantEmptyHint: 'Nothing here yet. Add books and fanfics you want to read.',
     },
@@ -810,6 +815,8 @@
       errSave: 'Не вдалося зберегти: ', confirmRemove: x => `Прибрати «${x}» з полиці? Це не можна скасувати.`,
       removed: 'Прибрано з полиці', errRemove: 'Не вдалося прибрати: ', errLoad: 'Не вдалося завантажити полицю: ',
       home: 'Головна', language: 'Мова',
+      readIn: y => `Прочитано у ${y}`, goalOfN: (n, g) => `${n} з ${g}`, goalDone: 'Ціль досягнуто!', editGoal: 'Змінити ціль',
+      readEmpty: 'Тут зʼявляться книги й фанфіки, прочитані цього року.',
       addMore: 'Додати ще', wantCountN: n => `${n} ${plUk(n, 'історія', 'історії', 'історій')}`,
       wantEmptyHint: 'Тут поки порожньо. Додай книги й фанфіки, які хочеш прочитати.',
     },
@@ -852,6 +859,8 @@
       errSave: 'Не ўдалося захаваць: ', confirmRemove: x => `Прыбраць «${x}» з паліцы? Гэта нельга адмяніць.`,
       removed: 'Прыбрана з паліцы', errRemove: 'Не ўдалося прыбраць: ', errLoad: 'Не ўдалося загрузіць паліцу: ',
       home: 'Галоўная', language: 'Мова',
+      readIn: y => `Прачытана ў ${y}`, goalOfN: (n, g) => `${n} з ${g}`, goalDone: 'Мэта дасягнута!', editGoal: 'Змяніць мэту',
+      readEmpty: 'Тут з’явяцца кнігі і фанфікі, прачытаныя ў гэтым годзе.',
       addMore: 'Дадаць яшчэ', wantCountN: n => `${n} ${plUk(n, 'гісторыя', 'гісторыі', 'гісторый')}`,
       wantEmptyHint: 'Тут пакуль пуста. Дадай кнігі і фанфікі, якія хочаш прачытаць.',
     },
@@ -1101,16 +1110,29 @@
 
   // "Pick one": the want-to-read list in a sheet, with "Add more"
   const wantSheet = $('#wantSheet');
-  function openWant() {
-    const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
-    $('#wantCount').textContent = want.length ? t('wantCountN', want.length) : '';
-    $('#wantList').innerHTML = want.length
-      ? want.map(itemHTML).join('')   // same cards as on the shelf
-      : `<p class="want-empty">${t('wantEmptyHint')}</p>`;
-    $('#wantMore').textContent = want.length ? t('addMore') : t('addOne');
+  // one bottom sheet with shelf cards: { title, sub, list, empty, main (pill label or ''), alt (secondary label or '') }
+  function openListSheet({ title, sub, list, empty, main, alt }) {
+    $('#wantTitle').textContent = title;
+    $('#wantCount').textContent = sub;
+    $('#wantList').innerHTML = list.length ? list.map(itemHTML).join('') : `<p class="want-empty">${empty}</p>`;
+    $('#wantMore').hidden = !main; $('#wantMore').textContent = main;
+    $('#sheetAlt').hidden = !alt; $('#sheetAlt').textContent = alt;
     wantSheet.hidden = false;
     setBack(closeWant);
     haptic.tap();
+  }
+  function openWant() {
+    const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
+    openListSheet({ title: t('st_want'), sub: want.length ? t('wantCountN', want.length) : '', list: want,
+      empty: t('wantEmptyHint'), main: want.length ? t('addMore') : t('addOne'), alt: '' });
+  }
+  // Goal tile: what was finished this year; changing the goal is the secondary action
+  function openYear() {
+    const year = String(new Date().getFullYear());
+    const done = items.filter(i => i.status === 'done' && (i.finished || '').startsWith(year))
+      .sort((a, b) => (b.finished || '').localeCompare(a.finished || '') || b.updated - a.updated);
+    openListSheet({ title: t('readIn', year), sub: done.length >= goal ? `${t('goalOfN', done.length, goal)} — ${t('goalDone')}` : t('goalOfN', done.length, goal),
+      list: done, empty: t('readEmpty'), main: '', alt: t('editGoal') });
   }
   function closeWant() { wantSheet.hidden = true; setBack(null); }
   $('#nextBtn').addEventListener('click', openWant);
@@ -1124,7 +1146,8 @@
   // goal sheet
   let draftGoal = 20;
   const sheet = $('#goalSheet');
-  $('#goalBtn').addEventListener('click', () => { draftGoal = goal; $('#goalVal').textContent = draftGoal; sheet.hidden = false; haptic.tap(); });
+  $('#goalBtn').addEventListener('click', openYear);
+  $('#sheetAlt').addEventListener('click', () => { closeWant(); draftGoal = goal; $('#goalVal').textContent = draftGoal; sheet.hidden = false; haptic.tap(); });
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
   const step = d => { draftGoal = Math.max(1, Math.min(999, draftGoal + d)); $('#goalVal').textContent = draftGoal; haptic.tap(); };
   $('#goalMinus').addEventListener('click', () => step(-1));
