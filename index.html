@@ -206,6 +206,20 @@
   .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .badge.reading { color: #2D7CF6; } .badge.done { color: #3FB950; } .badge.want { color: #A78BFA; } .badge.dropped { color: #E5484D; }
   .badge em { font-style: normal; color: var(--muted); }
+  /* word count on fic cards: tap for a "that's like N books" comparison */
+  .words-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; margin-top: 10px; padding: 0 11px; border-radius: 14px;
+    background: rgba(18,18,20,.06); font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .words-chip::after { content: "›"; color: var(--muted); font-size: 15px; line-height: 1; }
+  .cmp-tip { position: fixed; z-index: 60; max-width: 270px; padding: 12px 14px; border-radius: 18px;
+    background: var(--pill); color: var(--on-pill); box-shadow: 0 10px 30px rgba(0,0,0,.18); text-align: left;
+    animation: tipIn .18s cubic-bezier(.2,.9,.3,1); }
+  .cmp-tip b { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+  .cmp-tip span { display: block; margin-top: 3px; font-size: 13px; opacity: .6; }
+  .cmp-tip::before { content: ""; position: absolute; top: -6px; left: var(--ax, 24px); width: 12px; height: 12px;
+    background: var(--pill); transform: rotate(45deg); border-radius: 2px; }
+  .cmp-tip.up::before { top: auto; bottom: -6px; }
+  @keyframes tipIn { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  @media (prefers-reduced-motion: reduce) { .cmp-tip { animation: none; } }
   .item-title { font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 6px;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .item-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
@@ -813,6 +827,8 @@
       pairing: 'Pairing or characters', pairingPh: 'e.g. Draco/Hermione', length: 'Length',
       words: 'Words', wordsPh: 'Optional, e.g. 85,000',
       wordsN: n => n >= 1000 ? `${Math.round(n / 1000)}k words` : `${n} ${pl(n, 'word', 'words')}`,
+      cmp: (r, title) => r < 1 ? `Like ${r} of ${title}` : `Like ${r} ${r === '1' ? 'copy' : 'copies'} of ${title}`,
+      cmpMore: 'Tap again for another',
       link: 'Link', linkPh: 'archiveofourown.org or fanfiction.net', openFic: 'Open fic',
       status: 'Status', progressIn: 'Progress in', rating: 'Rating', dateFinished: 'Date finished',
       tags: 'Tags, separated by commas', tagsPh: 'angst, reread, happy ending', notes: 'Notes', notesPh: 'Thoughts, favourite quotes',
@@ -857,6 +873,8 @@
       pairing: 'Пейринг або персонажі', pairingPh: 'Напр., Драко/Герміона', length: 'Розмір',
       words: 'Кількість слів', wordsPh: 'Необов’язково, напр. 85 000',
       wordsN: n => n >= 1000 ? `${Math.round(n / 1000)} тис. слів` : `${n} ${plUk(n, 'слово', 'слова', 'слів')}`,
+      cmp: (r, title, n) => `Як ${r} ${n == null || n % 1 ? 'книги' : plUk(n, 'книга', 'книги', 'книг')} «${title}»`,
+      cmpMore: 'Натисни ще — інше порівняння',
       link: 'Посилання', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Відкрити фанфік',
       status: 'Статус', progressIn: 'Прогрес у', rating: 'Оцінка', dateFinished: 'Дата прочитання',
       tags: 'Мітки через кому', tagsPh: 'ангст, перечитати, хепі-енд', notes: 'Нотатки', notesPh: 'Враження, улюблені цитати',
@@ -901,6 +919,8 @@
       pairing: 'Пэйрынг або персанажы', pairingPh: 'Напр., Драко/Герміёна', length: 'Памер',
       words: 'Колькасць слоў', wordsPh: 'Неабавязкова, напр. 85 000',
       wordsN: n => n >= 1000 ? `${Math.round(n / 1000)} тыс. слоў` : `${n} ${plUk(n, 'слова', 'словы', 'слоў')}`,
+      cmp: (r, title, n) => `Як ${r} ${n == null || n % 1 ? 'кнігі' : plUk(n, 'кніга', 'кнігі', 'кніг')} «${title}»`,
+      cmpMore: 'Націсні яшчэ — іншае параўнанне',
       link: 'Спасылка', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Адкрыць фанфік',
       status: 'Статус', progressIn: 'Прагрэс у', rating: 'Ацэнка', dateFinished: 'Дата прачытання',
       tags: 'Меткі праз коску', tagsPh: 'ангст, перачытаць, хэпі-энд', notes: 'Нататкі', notesPh: 'Уражанні, любімыя цытаты',
@@ -1017,7 +1037,6 @@
   function itemHTML(i) {
     const sub = [];
     if (i.type === 'fic' && i.size) sub.push(t('sz_' + i.size) || i.size);
-    if (i.type === 'fic' && i.words) sub.push(t('wordsN', i.words));
     const metaA = i.author || '';
     const metaB = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') : '';
     let foot = '';
@@ -1032,6 +1051,7 @@
         <div class="item-title">${esc(i.title)}</div>
         ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
         ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
+        ${i.type === 'fic' && i.words ? `<span class="words-chip" data-words="${i.words}" data-for="${esc(i.id)}">${esc(t('wordsN', i.words))}</span>` : ''}
         ${i.status === 'done' && (i.notes || '').trim() ? `<p class="item-note">${esc(i.notes.trim())}</p>` : ''}
       </div>
       ${foot ? `<div class="item-foot">${foot}</div>` : ''}
@@ -1127,6 +1147,7 @@
 
   let firstShow = true;
   function go(v) {
+    hideTip();
     view = v;
     editing = null;
     $('#formView').hidden = true;
@@ -1171,7 +1192,69 @@
   });
   $('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); renderShelf(); });
 
+  // Approximate word counts of well-known books (English editions), for "that's like N books"
+  const BOOKS = [
+    { w: 77000,  en: "Harry Potter and the Philosopher's Stone", uk: 'Гаррі Поттер і філософський камінь', be: 'Гары Потэр і філасофскі камень' },
+    { w: 257000, en: 'Harry Potter and the Order of the Phoenix', uk: 'Гаррі Поттер і Орден Фенікса', be: 'Гары Потэр і Ордэн Фенікса' },
+    { w: 95000,  en: 'The Hobbit', uk: 'Гобіт', be: 'Хобіт' },
+    { w: 187000, en: 'The Fellowship of the Ring', uk: 'Братство персня', be: 'Брацтва Пярсцёнка' },
+    { w: 292000, en: 'A Game of Thrones', uk: 'Гра престолів', be: 'Гульня тронаў' },
+    { w: 122000, en: 'Pride and Prejudice', uk: 'Гордість і упередження', be: 'Гонар і перадузятасць' },
+    { w: 183000, en: 'Jane Eyre', uk: 'Джейн Ейр', be: 'Джэйн Эйр' },
+    { w: 47000,  en: 'The Great Gatsby', uk: 'Великий Гетсбі', be: 'Вялікі Гэтсбі' },
+    { w: 100000, en: 'The Hunger Games', uk: 'Голодні ігри', be: 'Галодныя гульні' },
+    { w: 118000, en: 'Twilight', uk: 'Сутінки', be: 'Змярканне' },
+    { w: 155000, en: 'Fifty Shades of Grey', uk: 'П’ятдесят відтінків сірого', be: 'Пяцьдзясят адценняў шэрага' },
+    { w: 89000,  en: '1984', uk: '1984', be: '1984' },
+    { w: 160000, en: 'Dracula', uk: 'Дракула', be: 'Дракула' },
+    { w: 27000,  en: "Alice's Adventures in Wonderland", uk: 'Аліса в Країні Див', be: 'Аліса ў Краіне Цудаў' },
+    { w: 16000,  en: 'The Little Prince', uk: 'Маленький принц', be: 'Маленькі прынц' },
+  ];
+  // books that make a readable comparison for this length, most fitting first
+  function comparisons(words) {
+    const fit = BOOKS.filter(b => words / b.w >= 0.25 && words / b.w <= 6);
+    const pool = fit.length >= 2 ? fit : BOOKS.slice().sort((a, b) => Math.abs(Math.log(words / a.w)) - Math.abs(Math.log(words / b.w))).slice(0, 4);
+    return pool.sort((a, b) => Math.abs(Math.log(words / a.w)) - Math.abs(Math.log(words / b.w)));
+  }
+  function cmpText(words, book) {
+    const r = words / book.w, loc = t('locale');
+    const title = lang === 'en' ? book.en : book[lang];
+    if (r < 0.95) {
+      const pct = Math.max(5, Math.round(r * 20) * 5);
+      return lang === 'en' ? t('cmp', pct + '%', title) : t('cmp', pct + '%', title, null);
+    }
+    const n = r < 3 ? Math.round(r * 10) / 10 : r < 10 ? Math.round(r * 2) / 2 : Math.round(r);   // 1.2, 3.5, 12 …
+    const shown = n.toLocaleString(loc, { maximumFractionDigits: 1 });
+    return lang === 'en' ? t('cmp', shown, title) : t('cmp', shown, title, n);
+  }
+  const cmpTurn = {};   // which comparison each fic shows next
+  var tip = null;   // var: go() may run before this line
+  function hideTip() { if (tip) { tip.remove(); tip = null; } }
+  function showTip(chip) {
+    const words = +chip.dataset.words, id = chip.dataset.for;
+    const list = comparisons(words);
+    const k = (cmpTurn[id] = cmpTurn[id] == null ? 0 : cmpTurn[id] + 1) % list.length;
+    hideTip();
+    tip = document.createElement('div');
+    tip.className = 'cmp-tip';
+    tip.setAttribute('role', 'status');
+    tip.innerHTML = `<b>${esc(cmpText(words, list[k]))}</b>${list.length > 1 ? `<span>${esc(t('cmpMore'))}</span>` : ''}`;
+    document.body.appendChild(tip);
+    const r = chip.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(12, Math.min(r.left + r.width / 2 - 28, innerWidth - w - 12));
+    const below = r.bottom + 10 + h < innerHeight - 90;      // keep clear of the dock
+    tip.style.left = left + 'px';
+    tip.style.top = (below ? r.bottom + 10 : r.top - 10 - h) + 'px';
+    tip.classList.toggle('up', !below);
+    tip.style.setProperty('--ax', Math.max(14, Math.min(r.left + r.width / 2 - left - 6, w - 26)) + 'px');
+    haptic.tap();
+  }
+  window.addEventListener('scroll', hideTip, { passive: true });
+
   document.addEventListener('click', e => {
+    const chip = e.target.closest('.words-chip');
+    if (chip) { e.preventDefault(); return showTip(chip); }
+    if (tip) { hideTip(); return; }   // first tap outside only closes the tooltip
     if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
     const el = e.target.closest('#listView [data-id], #shelfView [data-id], #yearView [data-id], #wantView [data-id]');
     if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
