@@ -257,6 +257,20 @@
   .year-goal.pink { background: linear-gradient(180deg, var(--pink-a), var(--pink-b)); color: var(--ink); }
   .year-goal.pink .label { color: var(--muted); }
   #wantView .page-head h1, #yearView .page-head h1 { font-size: 27px; }
+  /* entry page */
+  .d-hero { position: relative; padding: 18px 18px 20px; border-radius: 24px; background: var(--card); }
+  .d-hero .item-stars { top: 18px; }
+  .d-title { margin: 8px 0 0; font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .d-author { margin-top: 6px; font-size: 16px; color: var(--muted); }
+  .d-hero .words-chip { margin-top: 14px; }
+  .d-hero .prog { margin-top: 14px; }
+  .d-hero .link-btn { margin-top: 14px; }
+  #detailBody .fields { margin-top: 10px; }
+  .field .val { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+  .field .val.note { white-space: pre-wrap; }
+  .detail-actions { margin-top: 14px; padding: 0 2px; }
+  .detail-actions .pill-btn { width: 100%; height: 52px; border-radius: 26px; font-size: 16px; }
+  #detailHead { padding-bottom: 10px; }
   .yg-bar { height: 8px; margin-top: 16px; border-radius: 4px; background: rgba(255,255,255,.6); overflow: hidden; }
   .yg-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #1E63E9; transition: width .6s cubic-bezier(.2,.9,.3,1); }
   .link-pill { height: 34px; padding: 0 14px; border-radius: 17px; background: var(--card); font-size: 14px; font-weight: 500; }
@@ -331,11 +345,14 @@
   .field textarea { resize: none; min-height: 84px; line-height: 1.5; }
   .field input[type="date"] { min-height: 26px; }
   /* chips with values typed before */
-  .sugg { display: flex; gap: 6px; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
-  .sugg::-webkit-scrollbar { display: none; }
-  .sugg button { flex: none; height: 32px; max-width: 240px; padding: 0 13px; border-radius: 16px; background: var(--tray);
-    box-shadow: 0 1px 4px rgba(0,0,0,.07); font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sugg button:active { background: var(--pill); color: var(--on-pill); }
+  /* wrap onto new lines instead of a sideways slider; × hides a suggestion */
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sg { display: inline-flex; align-items: center; max-width: 100%; height: 32px; border-radius: 16px; background: var(--tray);
+    box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .sg-v { min-width: 0; height: 100%; padding: 0 4px 0 13px; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sg-x { flex: none; width: 30px; height: 100%; display: grid; place-items: center; color: var(--muted); font-size: 17px; line-height: 1; border-radius: 0 16px 16px 0; }
+  .sg:has(.sg-v:active) { background: var(--pill); }
+  .sg:has(.sg-v:active) .sg-v { color: var(--on-pill); }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .pills button { height: 36px; padding: 0 15px; border-radius: 18px; background: var(--tray); font-size: 14.5px; font-weight: 500; }
   .pills button.on { background: var(--pill); color: var(--on-pill); }
@@ -474,6 +491,22 @@
       <p class="case-head" id="caseHead"></p>
       <div class="bookcase" id="bookcase"></div>
     </div>
+  </div>
+</section>
+
+<!-- ============ ENTRY ============ -->
+<section id="detailView" class="wrap" hidden>
+  <div class="page-head" id="detailHead">
+    <button class="round" id="detailBack" aria-label="Back" data-i18n-aria="back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="tray">
+    <div id="detailBody"></div>
+  </div>
+  <div class="detail-actions">
+    <button class="pill-btn" id="detailEdit" data-i18n="edit">Edit</button>
+    <button class="danger-btn" id="detailDelete" data-i18n="remove">Remove from shelf</button>
   </div>
 </section>
 
@@ -772,6 +805,15 @@
       const v = cloud ? await call(cloud.getItem, 'goal') : localStorage.getItem('shelf_goal');
       return +v || 20;
     },
+    async getHidden() {
+      try { return JSON.parse((cloud ? await call(cloud.getItem, 'hide') : localStorage.getItem('shelf_hide')) || '[]'); } catch (e) { return []; }
+    },
+    async setHidden(list) {
+      let v = JSON.stringify(list);
+      while (v.length > 4000 && list.length) { list = list.slice(1); v = JSON.stringify(list); }   // CloudStorage values: 4096 chars max
+      localStorage.setItem('shelf_hide', v);
+      if (cloud) return call(cloud.setItem, 'hide', v);
+    },
     async setGoal(n) {
       if (cloud) return call(cloud.setItem, 'goal', String(n));
       localStorage.setItem('shelf_goal', String(n));
@@ -781,6 +823,7 @@
   // ---------------- Helpers ----------------
   let items = [];
   let goal = 20;
+  let hidden = new Set();   // suggestions hidden with ×, as 'author:name'
   const filter = { type: 'book', status: 'all', q: '' };
   let view = 'home';       // 'home' | 'shelf'
   let caseView = false;    // bookcase view on the shelf screen
@@ -832,6 +875,7 @@
       link: 'Link', linkPh: 'archiveofourown.org or fanfiction.net', openFic: 'Open fic',
       status: 'Status', progressIn: 'Progress in', rating: 'Rating', dateFinished: 'Date finished',
       tags: 'Tags, separated by commas', tagsPh: 'angst, reread, happy ending', notes: 'Notes', notesPh: 'Thoughts, favourite quotes',
+      edit: 'Edit', typeOf: 'Type', tagsL: 'Tags', progressL: 'Progress', hideSugg: 'Hide suggestion',
       remove: 'Remove from shelf', save: 'Save', addToShelf: 'Add to shelf', needTitle: 'Add a title first',
       tooLong: 'This entry is too long. Shorten the notes and try again.', added: 'Added to shelf', saved: 'Saved',
       errSave: 'Couldn\'t save: ', confirmRemove: x => `Remove “${x}” from your shelf? This can't be undone.`,
@@ -878,6 +922,7 @@
       link: 'Посилання', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Відкрити фанфік',
       status: 'Статус', progressIn: 'Прогрес у', rating: 'Оцінка', dateFinished: 'Дата прочитання',
       tags: 'Мітки через кому', tagsPh: 'ангст, перечитати, хепі-енд', notes: 'Нотатки', notesPh: 'Враження, улюблені цитати',
+      edit: 'Редагувати', typeOf: 'Тип', tagsL: 'Теги', progressL: 'Прогрес', hideSugg: 'Сховати підказку',
       remove: 'Прибрати з полиці', save: 'Зберегти', addToShelf: 'Додати на полицю', needTitle: 'Спочатку напиши назву',
       tooLong: 'Запис задовгий. Скороти нотатки й спробуй ще раз.', added: 'Додано на полицю', saved: 'Збережено',
       errSave: 'Не вдалося зберегти: ', confirmRemove: x => `Прибрати «${x}» з полиці? Це не можна скасувати.`,
@@ -924,6 +969,7 @@
       link: 'Спасылка', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Адкрыць фанфік',
       status: 'Статус', progressIn: 'Прагрэс у', rating: 'Ацэнка', dateFinished: 'Дата прачытання',
       tags: 'Меткі праз коску', tagsPh: 'ангст, перачытаць, хэпі-энд', notes: 'Нататкі', notesPh: 'Уражанні, любімыя цытаты',
+      edit: 'Рэдагаваць', typeOf: 'Тып', tagsL: 'Тэгі', progressL: 'Прагрэс', hideSugg: 'Схаваць падказку',
       remove: 'Прыбраць з паліцы', save: 'Захаваць', addToShelf: 'Дадаць на паліцу', needTitle: 'Спачатку напішы назву',
       tooLong: 'Запіс задоўгі. Скараці нататкі і паспрабуй яшчэ раз.', added: 'Дададзена на паліцу', saved: 'Захавана',
       errSave: 'Не ўдалося захаваць: ', confirmRemove: x => `Прыбраць «${x}» з паліцы? Гэта нельга адмяніць.`,
@@ -1052,7 +1098,7 @@
         ${metaA ? `<div class="item-meta">${esc(metaA)}</div>` : ''}
         ${metaB ? `<div class="item-meta">${esc(metaB)}</div>` : ''}
         ${i.type === 'fic' && i.words ? `<span class="words-chip" data-words="${i.words}" data-for="${esc(i.id)}">${esc(t('wordsN', i.words))}</span>` : ''}
-        ${i.status === 'done' && (i.notes || '').trim() ? `<p class="item-note">${esc(i.notes.trim())}</p>` : ''}
+        ${(i.status === 'done' || i.status === 'want') && (i.notes || '').trim() ? `<p class="item-note">${esc(i.notes.trim())}</p>` : ''}
       </div>
       ${foot ? `<div class="item-foot">${foot}</div>` : ''}
     </button>`;
@@ -1114,6 +1160,74 @@
     empty.innerHTML = items.some(i => i.type === filter.type) ? t('nothingFound') : t('noneYet', filter.type);
   }
 
+  // Entry page: everything about one book or fic, with Edit / Remove
+  let detailId = null, detailFrom = 'home';
+  function fmtDate(d) {
+    const [y, m, day] = (d || '').split('-').map(Number);
+    if (!y) return '';
+    if (lang === 'en') return new Date(y, m - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    return `${String(day).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+  }
+  function renderDetail() {
+    const i = items.find(x => x.id === detailId);
+    if (!i) return false;
+    const fic = i.type === 'fic';
+    const row = (label, value, cls = '') => value ? `<div class="field"><span class="lbl">${esc(label)}</span><div class="val ${cls}">${esc(value)}</div></div>` : '';
+    const stars = i.rating ? `<span class="item-stars" aria-label="${i.rating}/5">${'★'.repeat(i.rating)}</span>` : '';
+    const extra = [
+      row(t('typeOf'), fic ? t('fanfic') : t('book')),
+      fic ? row(t('fandom'), i.fandom) : '',
+      fic ? row(t('pairing'), i.pairing) : '',
+      fic && i.size ? row(t('length'), t('Sz_' + i.size)) : '',
+      i.status === 'done' ? row(t('dateFinished'), fmtDate(i.finished)) : '',
+      (i.tags || []).length ? row(t('tagsL'), i.tags.map(x => '#' + x).join(' ')) : '',
+    ].join('');
+    $('#detailBody').innerHTML = `
+      <div class="d-hero">
+        ${stars}
+        <span class="badge ${i.status}">${t('st_' + i.status)}</span>
+        <h2 class="d-title">${esc(i.title)}</h2>
+        ${i.author ? `<div class="d-author">${esc(i.author)}</div>` : ''}
+        ${fic && i.words ? `<span class="words-chip" data-words="${i.words}" data-for="${esc(i.id)}">${esc(t('wordsN', i.words))}</span>` : ''}
+        ${i.status === 'reading' ? progHTML(i) : ''}
+        ${fic && i.link ? `<div><button class="link-btn" id="detailLink">${t('openFic')}</button></div>` : ''}
+      </div>
+      ${extra ? `<div class="fields">${extra}</div>` : ''}
+      ${(i.notes || '').trim() ? `<div class="fields">${row(t('notes'), i.notes.trim(), 'note')}</div>` : ''}`;
+    return true;
+  }
+  function openDetail(id) {
+    if (view !== 'detail') detailFrom = view;
+    detailId = id;
+    haptic.tap();
+    go('detail');
+  }
+  $('#detailBack').addEventListener('click', () => go(detailFrom));
+  if (inTG && ver('6.1')) $('#detailHead').hidden = true;
+  $('#detailBody').addEventListener('click', e => {
+    if (!e.target.closest('#detailLink')) return;
+    const i = items.find(x => x.id === detailId);
+    if (i && i.link) openLink(i.link);
+  });
+  $('#detailEdit').addEventListener('click', () => {
+    const i = items.find(x => x.id === detailId);
+    if (i) { haptic.tap(); showForm(i); }
+  });
+  $('#detailDelete').addEventListener('click', async () => {
+    const i = items.find(x => x.id === detailId);
+    if (!i || !(await confirmBox(t('confirmRemove', i.title)))) return;
+    const next = items.filter(x => x.id !== i.id);
+    try {
+      await store.remove(i.id, next);
+      items = next;
+      haptic.ok();
+      toast(t('removed'));
+      go(detailFrom);
+    } catch (err) {
+      alertBox(t('errRemove') + err);
+    }
+  });
+
   // Want page: everything marked "want to read", newest first
   function renderWant() {
     const want = items.filter(i => i.status === 'want').sort((a, b) => (b.created || 0) - (a.created || 0));
@@ -1148,6 +1262,7 @@
   let firstShow = true;
   function go(v) {
     hideTip();
+    if (v === 'detail' && !items.some(x => x.id === detailId)) v = detailFrom;   // entry was removed
     view = v;
     editing = null;
     $('#formView').hidden = true;
@@ -1155,9 +1270,11 @@
     $('#shelfView').hidden = v !== 'shelf';
     $('#yearView').hidden = v !== 'year';
     $('#wantView').hidden = v !== 'want';
-    $('#dock').hidden = false;
+    $('#detailView').hidden = v !== 'detail';
+    $('#dock').hidden = v === 'detail';
+    if (v === 'detail') renderDetail();
     document.querySelectorAll('#dock [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v));
-    setBack(v === 'year' || v === 'want' ? () => go('home') : null);
+    setBack(v === 'detail' ? () => go(detailFrom) : v === 'year' || v === 'want' ? () => go('home') : null);
     setMain(null, null);
     renderList();
     if (v === 'home' && firstShow) { $('#bento').classList.add('enter'); firstShow = false; } else $('#bento').classList.remove('enter');
@@ -1260,7 +1377,7 @@
     if (tip) { hideTip(); return; }   // first tap outside only closes the tooltip
     if (e.target.closest('#emptyAdd, #miniAdd')) return showForm(null, { status: 'reading' });
     const el = e.target.closest('#listView [data-id], #shelfView [data-id], #yearView [data-id], #wantView [data-id]');
-    if (el) { haptic.tap(); showForm(items.find(i => i.id === el.dataset.id)); }
+    if (el) openDetail(el.dataset.id);
   });
 
   // "Pick one": the want-to-read list in a sheet, with "Add more"
@@ -1345,6 +1462,7 @@
     $('#shelfView').hidden = true;
     $('#yearView').hidden = true;
     $('#wantView').hidden = true;
+    $('#detailView').hidden = true;
     $('#dock').hidden = true;
     $('#formView').hidden = false;
     syncForm();
@@ -1396,7 +1514,8 @@
       .filter(c => { const l = c.v.toLowerCase(); return l !== q && (!q || l.includes(q)); })
       .sort((a, b) => (q ? (b.v.toLowerCase().startsWith(q) - a.v.toLowerCase().startsWith(q)) : 0)
         || b.near - a.near || b.n - a.n || a.v.localeCompare(b.v))
-      .slice(0, 10).map(c => c.v);
+      .filter(c => !hidden.has(key + ':' + c.v.toLowerCase()))
+      .slice(0, 12).map(c => c.v);
   }
   ['author', 'fandom', 'pairing'].forEach(key => {
     const input = F[key];
@@ -1406,7 +1525,7 @@
     const show = () => {
       const list = document.activeElement === input ? suggest(key) : [];
       box.hidden = !list.length;
-      box.innerHTML = list.map(v => `<button type="button">${esc(v)}</button>`).join('');
+      box.innerHTML = list.map(v => `<span class="sg"><button type="button" class="sg-v">${esc(v)}</button><button type="button" class="sg-x" data-hide="${esc(v)}" aria-label="${esc(t('hideSugg'))}">×</button></span>`).join('');
     };
     input.addEventListener('focus', show);
     input.addEventListener('input', show);
@@ -1415,7 +1534,14 @@
     box.addEventListener('pointerdown', e => e.preventDefault());
     box.addEventListener('mousedown', e => e.preventDefault());
     box.addEventListener('click', e => {
-      const b = e.target.closest('button');
+      const x = e.target.closest('.sg-x');
+      if (x) {   // hide this suggestion for good (the entries themselves stay)
+        hidden.add(key + ':' + x.dataset.hide.toLowerCase());
+        store.setHidden([...hidden]).catch(() => {});
+        haptic.tap();
+        return show();
+      }
+      const b = e.target.closest('.sg-v');
       if (!b) return;
       input.value = b.textContent;
       haptic.tap();
@@ -1524,9 +1650,9 @@
   applyLang();
   renderTop();
   initHomeTip();
-  Promise.all([store.all(), store.getGoal(), store.getLang()])
-    .then(([list, g, savedLang]) => {
-      items = list; goal = g;
+  Promise.all([store.all(), store.getGoal(), store.getLang(), store.getHidden()])
+    .then(([list, g, savedLang, hid]) => {
+      items = list; goal = g; hidden = new Set(hid);
       if (savedLang && I18N[savedLang] && savedLang !== lang) { lang = savedLang; applyLang(); renderTop(); }
     })
     .catch(err => alertBox(t('errLoad') + err))
