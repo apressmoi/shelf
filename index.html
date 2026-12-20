@@ -555,6 +555,10 @@
         </div>
       </div>
       <div class="field fic-only">
+        <label for="fWords" data-i18n="words">Words</label>
+        <input id="fWords" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Optional, e.g. 85,000" data-i18n-ph="wordsPh">
+      </div>
+      <div class="field fic-only">
         <label for="fLink" data-i18n="link">Link</label>
         <input id="fLink" type="url" maxlength="400" placeholder="archiveofourown.org or fanfiction.net" inputmode="url" data-i18n-ph="linkPh">
         <button class="link-btn" id="openLink" hidden data-i18n="openFic">Open fic</button>
@@ -807,6 +811,8 @@
       back: 'Back', titlePh: 'Title', bookTitle: 'Book title', ficTitle: 'Fic title',
       author: 'Author', authorPh: 'Name or pen name', fandom: 'Fandom', fandomPh: 'e.g. Harry Potter',
       pairing: 'Pairing or characters', pairingPh: 'e.g. Draco/Hermione', length: 'Length',
+      words: 'Words', wordsPh: 'Optional, e.g. 85,000',
+      wordsN: n => n >= 1000 ? `${Math.round(n / 1000)}k words` : `${n} ${pl(n, 'word', 'words')}`,
       link: 'Link', linkPh: 'archiveofourown.org or fanfiction.net', openFic: 'Open fic',
       status: 'Status', progressIn: 'Progress in', rating: 'Rating', dateFinished: 'Date finished',
       tags: 'Tags, separated by commas', tagsPh: 'angst, reread, happy ending', notes: 'Notes', notesPh: 'Thoughts, favourite quotes',
@@ -849,6 +855,8 @@
       back: 'Назад', titlePh: 'Назва', bookTitle: 'Назва книги', ficTitle: 'Назва фанфіка',
       author: 'Автор', authorPh: 'Ім\'я або нікнейм', fandom: 'Фандом', fandomPh: 'Напр., Гаррі Поттер',
       pairing: 'Пейринг або персонажі', pairingPh: 'Напр., Драко/Герміона', length: 'Розмір',
+      words: 'Кількість слів', wordsPh: 'Необов’язково, напр. 85 000',
+      wordsN: n => n >= 1000 ? `${Math.round(n / 1000)} тис. слів` : `${n} ${plUk(n, 'слово', 'слова', 'слів')}`,
       link: 'Посилання', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Відкрити фанфік',
       status: 'Статус', progressIn: 'Прогрес у', rating: 'Оцінка', dateFinished: 'Дата прочитання',
       tags: 'Мітки через кому', tagsPh: 'ангст, перечитати, хепі-енд', notes: 'Нотатки', notesPh: 'Враження, улюблені цитати',
@@ -891,6 +899,8 @@
       back: 'Назад', titlePh: 'Назва', bookTitle: 'Назва кнігі', ficTitle: 'Назва фанфіка',
       author: 'Аўтар', authorPh: 'Імя або нікнэйм', fandom: 'Фандом', fandomPh: 'Напр., Гары Потэр',
       pairing: 'Пэйрынг або персанажы', pairingPh: 'Напр., Драко/Герміёна', length: 'Памер',
+      words: 'Колькасць слоў', wordsPh: 'Неабавязкова, напр. 85 000',
+      wordsN: n => n >= 1000 ? `${Math.round(n / 1000)} тыс. слоў` : `${n} ${plUk(n, 'слова', 'словы', 'слоў')}`,
       link: 'Спасылка', linkPh: 'archiveofourown.org або fanfiction.net', openFic: 'Адкрыць фанфік',
       status: 'Статус', progressIn: 'Прагрэс у', rating: 'Ацэнка', dateFinished: 'Дата прачытання',
       tags: 'Меткі праз коску', tagsPh: 'ангст, перачытаць, хэпі-энд', notes: 'Нататкі', notesPh: 'Уражанні, любімыя цытаты',
@@ -1007,6 +1017,7 @@
   function itemHTML(i) {
     const sub = [];
     if (i.type === 'fic' && i.size) sub.push(t('sz_' + i.size) || i.size);
+    if (i.type === 'fic' && i.words) sub.push(t('wordsN', i.words));
     const metaA = i.author || '';
     const metaB = i.type === 'fic' ? [i.fandom, i.pairing].filter(Boolean).join(' • ') : '';
     let foot = '';
@@ -1194,7 +1205,7 @@
   // ---------------- Form ----------------
   const F = {
     title: $('#fTitle'), author: $('#fAuthor'), fandom: $('#fFandom'), pairing: $('#fPairing'),
-    link: $('#fLink'), date: $('#fDate'), tags: $('#fTags'), notes: $('#fNotes'), cur: $('#fCur'), tot: $('#fTot'),
+    link: $('#fLink'), words: $('#fWords'), date: $('#fDate'), tags: $('#fTags'), notes: $('#fNotes'), cur: $('#fCur'), tot: $('#fTot'),
   };
 
   function pick(container, value) {
@@ -1236,6 +1247,7 @@
     F.fandom.value = editing.fandom || '';
     F.pairing.value = editing.pairing || '';
     F.link.value = editing.link || '';
+    F.words.value = editing.words ? editing.words.toLocaleString(t('locale')) : '';
     F.date.value = editing.finished || '';
     F.tags.value = (editing.tags || []).join(', ');
     F.notes.value = editing.notes || '';
@@ -1356,6 +1368,9 @@
       item.pairing = F.pairing.value.trim();
       item.size = editing.size || '';
       item.link = F.link.value.trim();
+      // AO3 shows "85,000": keep only the digits; empty means not set
+      const w = parseInt(F.words.value.replace(/\D/g, ''), 10);
+      if (w > 0) item.words = Math.min(w, 99999999);
     }
     if (JSON.stringify(item).length > 4000) { alertBox(t('tooLong')); return; }
 
