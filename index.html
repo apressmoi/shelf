@@ -110,6 +110,12 @@
   .w-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: rgba(255,255,255,.65);
     font-size: 13px; line-height: 22px; text-align: center; color: var(--lime-ink); }
   .minis { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  /* more than three in progress: tap the tile (or this row) to see them all */
+  .w-today.can-open { cursor: pointer; }
+  .minis-more { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 36px; margin: -4px 0 -6px;
+    font-size: 14.5px; font-weight: 500; color: var(--lime-ink); }
+  .minis-more svg { transition: transform .2s; }
+  .minis-more[aria-expanded="true"] svg { transform: rotate(180deg); }
   .mini {
     display: flex; gap: 10px; background: var(--mini); border-radius: 16px; padding: 10px 12px 10px 25px; text-align: left;
     color: var(--ink); width: 100%; position: relative;
@@ -430,9 +436,13 @@
 
   <div class="tray">
     <div class="bento" id="bento">
-      <div class="w w-today">
+      <div class="w w-today" id="readingTile">
         <div class="w-head"><span data-i18n="readingNow">Reading now</span><span class="w-count" id="readingCount">0</span></div>
         <div class="minis" id="minis"></div>
+        <button class="minis-more" id="minisMore" aria-controls="minis" aria-expanded="false" hidden>
+          <span id="minisMoreText"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
       </div>
 
       <div class="w w-next">
@@ -826,6 +836,8 @@
   let hidden = new Set();   // suggestions hidden with ×, as 'author:name'
   const filter = { type: 'book', status: 'all', q: '' };
   let view = 'home';       // 'home' | 'shelf'
+  const MINIS = 3;         // how many books the Home tile shows before it is opened
+  let minisOpen = false;
   let caseView = false;    // bookcase view on the shelf screen
   let editing = null;
 
@@ -844,6 +856,7 @@
       hi: n => `Hi, ${n}`, hiThere: 'Hi there!',
       tipTitle: 'Add to Home Screen', tipSub: 'Open your shelf in one tap', add: 'Add', hide: 'Hide', addedHome: 'Added to Home Screen',
       readingNowLow: 'reading now', readingNow: 'Reading now', allBooks: 'All books ›',
+      showMore: n => `Show ${n} more`, showLess: 'Show less',
       nothingYet: 'Nothing yet', tapToAdd: 'Tap to add one',
       nextQ: 'What to read next?', wantEmpty: 'Your want-to-read list is empty', pickOne: 'Pick one', addOne: 'Add one', howAbout: 'How about this one?',
       goalTitle: 'Yearly goal', goalOf: y => `${y} goal`, goalQ: 'How many stories do you want to read?', fewer: 'Fewer', more: 'More',
@@ -891,6 +904,7 @@
       hi: n => `Привіт, ${n}`, hiThere: 'Привіт!',
       tipTitle: 'Додати на головний екран', tipSub: 'Відкривай полицю одним дотиком', add: 'Додати', hide: 'Сховати', addedHome: 'Додано на головний екран',
       readingNowLow: 'читаю зараз', readingNow: 'Читаю зараз', allBooks: 'Усі книги ›',
+      showMore: n => `Показати ще ${n}`, showLess: 'Згорнути',
       nothingYet: 'Поки нічого', tapToAdd: 'Натисни, щоб додати',
       nextQ: 'Що читати далі?', wantEmpty: 'Список «хочу» порожній', pickOne: 'Обрати', addOne: 'Додати', howAbout: 'Як щодо цієї?',
       goalTitle: 'Ціль на рік', goalOf: y => `ціль на ${y}`, goalQ: 'Скільки історій хочеш прочитати?', fewer: 'Менше', more: 'Більше',
@@ -938,6 +952,7 @@
       hi: n => `Прывітанне, ${n}`, hiThere: 'Прывітанне!',
       tipTitle: 'Дадаць на галоўны экран', tipSub: 'Адкрывай паліцу адным дотыкам', add: 'Дадаць', hide: 'Схаваць', addedHome: 'Дададзена на галоўны экран',
       readingNowLow: 'чытаю зараз', readingNow: 'Чытаю зараз', allBooks: 'Усе кнігі ›',
+      showMore: n => `Паказаць яшчэ ${n}`, showLess: 'Згарнуць',
       nothingYet: 'Пакуль нічога', tapToAdd: 'Націсні, каб дадаць',
       nextQ: 'Што чытаць далей?', wantEmpty: 'Спіс «хачу» пусты', pickOne: 'Выбраць', addOne: 'Дадаць', howAbout: 'Як наконт гэтай?',
       goalTitle: 'Мэта на год', goalOf: y => `мэта на ${y}`, goalQ: 'Колькі гісторый хочаш прачытаць?', fewer: 'Менш', more: 'Больш',
@@ -1041,13 +1056,18 @@
     const reading = items.filter(i => i.status === 'reading').sort((a, b) => b.updated - a.updated);
     $('#readingCount').textContent = reading.length;
     $('#minis').innerHTML = reading.length
-      ? reading.slice(0, 3).map(i => {
+      ? reading.slice(0, minisOpen ? reading.length : MINIS).map(i => {
           const { cur, tot } = progOf(i);
           const sub = !tot ? (i.type === 'fic' ? (i.fandom || i.author || t('ficLow')) : (i.author || t('bookLow')))
             : unitOf(i) === 'percent' ? t('pctRead', cur) : t('ofTotal', cur, tot, unitOf(i));
           return `<button class="mini ${i.type}" data-id="${esc(i.id)}"><div><b>${esc(i.title)}</b><span>${esc(sub)}</span></div></button>`;
         }).join('')
       : `<button class="mini" id="miniAdd"><div><b>${t('nothingYet')}</b><span>${t('tapToAdd')}</span></div></button>`;
+    const canOpen = reading.length > MINIS;
+    $('#readingTile').classList.toggle('can-open', canOpen);
+    $('#minisMore').hidden = !canOpen;
+    $('#minisMore').setAttribute('aria-expanded', String(canOpen && minisOpen));
+    $('#minisMoreText').textContent = minisOpen ? t('showLess') : t('showMore', reading.length - MINIS);
 
     const want = items.filter(i => i.status === 'want');
     $('#nextText').textContent = want.length ? t('nextQ') : t('wantEmpty');
@@ -1368,6 +1388,14 @@
     haptic.tap();
   }
   window.addEventListener('scroll', hideTip, { passive: true });
+
+  // Home tile "Reading now": a tap anywhere but on a book opens or closes the full list
+  $('#readingTile').addEventListener('click', e => {
+    if (e.target.closest('.mini') || $('#minisMore').hidden) return;
+    minisOpen = !minisOpen;
+    haptic.tap();
+    renderBento();
+  });
 
   document.addEventListener('click', e => {
     const chip = e.target.closest('.words-chip');
